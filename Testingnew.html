@@ -620,6 +620,13 @@
           <span>Session Notes</span>
         </button>
 
+        <button data-tab="myrx" style="display:none" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 20.25a3.75 3.75 0 01-5.3-5.3l9.45-9.45a3.75 3.75 0 015.3 5.3l-9.45 9.45zM8.25 8.25l7.5 7.5" />
+          </svg>
+          <span>MyRX</span>
+        </button>
+
         <button data-tab="settings" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors text-left">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z" />
@@ -672,6 +679,10 @@
       <button data-tab="history" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
         <span>Notes</span>
+      </button>
+      <button data-tab="myrx" style="display:none" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 20.25a3.75 3.75 0 01-5.3-5.3l9.45-9.45a3.75 3.75 0 015.3 5.3l-9.45 9.45zM8.25 8.25l7.5 7.5" /></svg>
+        <span>MyRX</span>
       </button>
       <button data-tab="settings" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z" /></svg>
@@ -998,6 +1009,25 @@
         </section>
 
         <!-- =================================================================
+             VIEW 6: MyRX — PHYSICIAN DISCUSSION CONSIDERATIONS (ENGINE 7)
+             ================================================================= -->
+        <section id="view-myrx" class="hidden p-4 sm:p-6 lg:p-8 max-w-4xl w-full mx-auto space-y-6">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-sage">Clinical Psychiatry Review</div>
+            <h1 class="font-serif text-2xl sm:text-3xl text-ink mt-0.5">MyRX</h1>
+            <p class="text-xs sm:text-sm text-muted mt-1">Over-the-counter items, supplements, and medications flagged to discuss with your physician or pharmacist.</p>
+          </div>
+
+          <div class="m-card-soft p-3.5 text-[11px] text-muted leading-relaxed">
+            These are considerations to discuss with your prescriber, not instructions. Do not start, stop, or change any medication or supplement without your physician or pharmacist.
+          </div>
+
+          <div id="myrx-patient-message" class="hidden m-card-sage p-5 space-y-2"></div>
+
+          <div id="myrx-list" class="space-y-3"></div>
+        </section>
+
+        <!-- =================================================================
              VIEW 5: MEMBERSHIP & MEDICAL CHART
              ================================================================= -->
         <section id="view-settings" class="hidden p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
@@ -1159,7 +1189,7 @@
                   <div class="m-card overflow-hidden">
                     <div class="px-5 py-3.5 border-b border-hairline">
                       <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Engine Status Cards</h2>
-                      <p class="text-[11px] text-muted mt-0.5">Live connection status of the 6 CBT engines.</p>
+                      <p class="text-[11px] text-muted mt-0.5">Live connection status of the 7 CBT engines.</p>
                     </div>
                     <div id="settings-engine-cards" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                   </div>
@@ -1168,7 +1198,7 @@
                     <div class="px-5 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Prompt Library</h2>
-                        <p id="prompt-library-status" class="text-[11px] text-muted mt-0.5">Backend instructions for Engines 1–6.</p>
+                        <p id="prompt-library-status" class="text-[11px] text-muted mt-0.5">Backend instructions for Engines 1–7.</p>
                       </div>
                       <div class="flex items-center gap-2">
                         <button id="diag-settings-seed-prompts" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-hairline bg-paper text-muted hover:text-ink transition-colors">Reset Defaults</button>
@@ -1188,6 +1218,49 @@
                     </div>
                     <div id="settings-qa-log" class="p-4 space-y-2.5 text-xs text-muted bg-paper/40">No QA audits recorded yet.</div>
                   </div>
+
+                  <div id="diag-resync-section" class="m-card overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-hairline">
+                      <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Post-Session Engine Resync</h2>
+                      <p class="text-[11px] text-muted mt-0.5">Tick the engines to re-run against the most recent completed session, then press Resync.</p>
+                    </div>
+                    <div class="p-5 space-y-3.5">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-stone/50 border border-hairline opacity-60 cursor-not-allowed">
+                          <input type="checkbox" checked disabled class="mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 1 · Therapist — live session only, cannot be re-run</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer">
+                          <input id="diag-resync-engine-interpreter" type="checkbox" checked class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 2 · SOAP Scribe — regenerate the clinical note</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer">
+                          <input id="diag-resync-engine-careplan" type="checkbox" checked class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 3 · Care Plan — rebuild plan &amp; private continuity summary</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer">
+                          <input id="diag-resync-engine-intake" type="checkbox" class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 4 · Intake &amp; Triage — re-review the stored intake transcript</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer">
+                          <input id="diag-settings-resync-cadence" type="checkbox" class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 5 · Cadence Planner — can change your recommended session frequency</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer">
+                          <input id="diag-resync-engine-qa" type="checkbox" checked class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 6 · Quality Assurance — may rewrite the live engine prompts</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-paper border border-hairline cursor-pointer sm:col-span-2">
+                          <input id="diag-resync-engine-psychiatrist" type="checkbox" checked class="diag-resync-engine mt-0.5 accent-[#3D6652]" />
+                          <span class="text-[11px] text-muted leading-snug">Engine 7 · Clinical Psychiatrist — refresh physician-discussion considerations</span>
+                        </label>
+                      </div>
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                        <span id="diag-resync-status" class="text-[11px] text-muted leading-snug">No resync run yet.</span>
+                        <button id="diag-settings-resync-engines" type="button" class="w-full sm:w-auto m-btn-primary !min-h-[38px] text-xs shrink-0">Resync Selected Engines</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="min-w-0 lg:col-span-5 space-y-5">
@@ -1200,6 +1273,8 @@
                   </div>
 
                   <div id="memory-health-card" class="m-card p-5 space-y-3"></div>
+
+                  <div id="engine7-health-card" class="m-card p-5 space-y-3"></div>
 
                   <div class="m-card p-5 space-y-2.5">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Session &amp; Flow Overrides</h2>
@@ -1395,7 +1470,7 @@
   <div id="toast-box" class="hidden fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-ink text-white text-xs font-medium shadow-xl max-w-md text-center"></div>
 
   <!-- =======================================================================
-       5. APPLICATION LOGIC (FIREBASE + 6-ENGINE SELF-LEARNING CBT ARCHITECTURE)
+       5. APPLICATION LOGIC (FIREBASE + 7-ENGINE SELF-LEARNING CBT ARCHITECTURE)
        ======================================================================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1424,7 +1499,7 @@
     const $ = (id) => document.getElementById(id);
 
     // =========================================================================
-    // 1. CLINICAL CONSTANTS & CENTRAL DEFAULT PROMPTS (6 ENGINES)
+    // 1. CLINICAL CONSTANTS & CENTRAL DEFAULT PROMPTS (7 ENGINES)
     // =========================================================================
     const PHQ4_QUESTIONS = [
       { id: "anx1", text: "Feeling nervous, anxious, or on edge" },
@@ -1455,6 +1530,31 @@
     const MEMORY_MAX_FORMULATION_CHARS = 4000;
     const MEMORY_MAX_PATTERN_CHARS = 2000;
     const MEMORY_SCHEMA_VERSION = 2;
+
+    // Ordered post-care-plan engines. Adding an entry here makes the engine run on
+    // session completion AND on the diagnostics resync — no other edit needed.
+    const POST_SESSION_ENGINES = [
+      { key: "cadence",      label: "Engine 5 · Cadence Planner",       resyncDefault: false,
+        run: (ctx) => runCadencePlanner(ctx.carePlan) },
+      { key: "psychiatrist", label: "Engine 7 · Clinical Psychiatrist", resyncDefault: true,
+        run: (ctx) => runPsychiatristReview({ carePlan: ctx.carePlan, sessionId: ctx.sessionId, timestampMs: ctx.timestampMs, dateLabel: ctx.dateLabel }) }
+    ];
+
+    // Diagnostics resync: one checkbox per engine. Engine 1 is the live therapist and can
+    // never be re-run, so it is rendered disabled and carries no checkbox id.
+    const RESYNC_ENGINE_SELECTION = [
+      { key: "conversation", label: "Engine 1 · Therapist",           checkboxId: null,                            disabled: true },
+      { key: "interpreter",  label: "Engine 2 · SOAP Scribe",         checkboxId: "diag-resync-engine-interpreter" },
+      { key: "careplan",     label: "Engine 3 · Care Plan",           checkboxId: "diag-resync-engine-careplan" },
+      { key: "intake",       label: "Engine 4 · Intake & Triage",     checkboxId: "diag-resync-engine-intake" },
+      { key: "planning",     label: "Engine 5 · Cadence Planner",     checkboxId: "diag-settings-resync-cadence" },
+      { key: "qa",           label: "Engine 6 · Quality Assurance",   checkboxId: "diag-resync-engine-qa" },
+      { key: "psychiatrist", label: "Engine 7 · Clinical Psychiatrist", checkboxId: "diag-resync-engine-psychiatrist" }
+    ];
+
+    function setResyncControlsDisabled(disabled) {
+      document.querySelectorAll(".diag-resync-engine").forEach((cb) => { cb.disabled = Boolean(disabled); });
+    }
 
     // Fresh memory-write health tracker (also used when a user signs out or switches accounts).
     function emptyMemoryHealth() {
@@ -1628,7 +1728,37 @@ CHANGE_RATIONALE:
 (Exact reason for the change, or NONE if no changes are needed)
 
 UPDATED_PROMPT:
-(Complete revised system prompt for TARGET_ENGINE, or NONE if no changes are needed)`
+(Complete revised system prompt for TARGET_ENGINE, or NONE if no changes are needed)`,
+
+      "Engine 7": `You are a Clinical Psychiatrist providing non-prescribing medication and supplement decision support inside Mindful. You review the patient's chart, full medication and supplement list, allergies, labs and physiological baselines, the care plan, and today's session, then flag items the patient should raise with their physician or pharmacist.
+
+MANDATORY REVIEW (never skip, never leave blank):
+- Review the FULL active medication AND supplement list, including entries marked discontinued — discontinued items still matter for interactions and washout.
+- Review allergies, recent labs and physiological baselines (renal, hepatic, thyroid, cardiac) before commenting on any dosing.
+- Screen explicitly for: serotonergic load, bleeding risk, sedation, CYP induction/inhibition, thyroid and cardiac effects, and renal/hepatic dosing limits.
+- Downgrade or withhold suggestions entirely for pregnancy or breastfeeding, older age, uncontrolled comorbidity, or active suicidality.
+- NONE is a valid and expected result. If nothing is clinically appropriate, write NONE on its own line under SUGGESTIONS.
+- This is decision support, not prescribing. Frame everything as something to discuss with a prescriber. Never state or imply that the patient should start, stop, or change a medication.
+
+Do NOT output JSON or code blocks. Use these exact plain-text headers, in this order:
+
+REVIEW_STATUS:
+(COMPLETE, or HOLD_INSUFFICIENT_DATA if the chart lacks the medication list, allergies, or labs needed to screen safely)
+
+CHART_MEDICATIONS_REVIEWED:
+(Short list of the medications and supplements you actually reviewed, including discontinued entries, or NONE_REVIEWED)
+
+INTERACTION_AND_SAFETY_SCREEN:
+(2-4 short lines covering serotonergic load, bleeding risk, sedation, CYP interactions, thyroid/cardiac effects, renal/hepatic dosing, and pregnancy/age/comorbidity/suicidality gating. Must be non-empty whenever REVIEW_STATUS is COMPLETE.)
+
+SUGGESTIONS:
+(One suggestion per line, pipe-delimited, exactly: Category | Name | Typical adult dose (for prescriber to confirm) | Frequency/timing | Rationale | Interaction/safety note. Category must be OTC, SUPPLEMENT, or PHYSICIAN_REQUEST. Write NONE on its own line if there are no appropriate suggestions.)
+
+PHYSICIAN_DISCUSSION_POINTS:
+(Short bullet list of what the patient should ask their physician or pharmacist)
+
+PATIENT_MESSAGE:
+(Warm, plain-language 2-4 sentence message to the patient. Make clear these are considerations to discuss with a prescriber, not instructions, and that current medications must not be changed without the prescriber. This is the final section.)`
     };
 
     // =========================================================================
@@ -1652,7 +1782,8 @@ UPDATED_PROMPT:
         careplan:     { docId: "diagnosiscareplanengine", label: "Engine 3 · Care Plan",         role: "Longitudinal diagnosis & care plan supervisor",      api: "", slug: "", loaded: false, error: null },
         intake:       { docId: "intakeinterview",         label: "Engine 4 · Intake & Triage",   role: "Annual medical intake & urgent triage gatekeeper",   api: "", slug: "", loaded: false, error: null },
         planning:     { docId: "planningengine",          label: "Engine 5 · Cadence Planner",   role: "Determines session frequency & duration boundaries", api: "", slug: "", loaded: false, error: null },
-        qa:           { docId: "Qualityassurance",        label: "Engine 6 · Quality Assurance", role: "Auto-audits completed sessions & refines prompts",   api: "", slug: "", loaded: false, error: null }
+        qa:           { docId: "Qualityassurance",        label: "Engine 6 · Quality Assurance", role: "Auto-audits completed sessions & refines prompts",   api: "", slug: "", loaded: false, error: null },
+        psychiatrist: { docId: "ClinicalPsychiatrist",    label: "Engine 7 · Clinical Psychiatrist", role: "Post-session OTC / supplement / medication safety review", api: "", slug: "", loaded: false, error: null }
       },
       promptLibrary: { ...DEFAULT_PROMPTS },
       promptLibrarySource: "defaults",
@@ -1661,6 +1792,8 @@ UPDATED_PROMPT:
       carePlan: null,
       prescriptions: [],
       rxLogs: [],
+      psychiatristRx: [],
+      psychiatristHealth: emptyPsychiatristHealth(),
       activeRxModalId: null,
       sessionsHistory: [],
       schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
@@ -1674,7 +1807,7 @@ UPDATED_PROMPT:
       intakeMessages: [],
       pendingIntakeFile: null,
       triageMessages: [],
-      busy: { chat: false, intake: false, triage: false, saving: false },
+      busy: { chat: false, intake: false, triage: false, saving: false, resync: false },
       timerInterval: null,
       waitingRoomInterval: null,
       pacerInterval: null
@@ -1701,6 +1834,8 @@ UPDATED_PROMPT:
         carePlan: null,
         prescriptions: [],
         rxLogs: [],
+        psychiatristRx: [],
+        psychiatristHealth: emptyPsychiatristHealth(),
         activeRxModalId: null,
         sessionsHistory: [],
         schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
@@ -1714,7 +1849,7 @@ UPDATED_PROMPT:
         intakeMessages: [],
         pendingIntakeFile: null,
         triageMessages: [],
-        busy: { chat: false, intake: false, triage: false, saving: false }
+        busy: { chat: false, intake: false, triage: false, saving: false, resync: false }
       });
     }
 
@@ -2364,7 +2499,7 @@ UPDATED_PROMPT:
         } catch (_) {}
       }
 
-      logTelemetry("Prompt library note: the Engine 3 default now emits LONGITUDINAL_PATTERN — refresh backend/Promptlibrary (Prompt Library → Save Prompts, or Reset Defaults) for the new section to take effect.");
+      logTelemetry("Prompt library note: the Engine 3 default now emits LONGITUDINAL_PATTERN and the Engine 7 default emits the psychiatry review headers — refresh backend/Promptlibrary (Prompt Library → Save Prompts, or Reset Defaults) for both to take effect.");
       state.promptLibrary = merged;
       state.promptLibrarySource = loadedCentral ? "backend/Promptlibrary" : "defaults (seeded)";
       if (missing && state.user) {
@@ -2394,7 +2529,7 @@ UPDATED_PROMPT:
     }
 
     async function loadEngineConfigsFromFirebase() {
-      logTelemetry("Syncing 6 engine configurations from Firestore (backend/*)…");
+      logTelemetry("Syncing 7 engine configurations from Firestore (backend/*)…");
       let loadedCount = 0;
       await Promise.all(Object.values(state.engines).map(async (eng) => {
         try {
@@ -2422,14 +2557,15 @@ UPDATED_PROMPT:
     }
 
     async function loadUserData() {
-      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData, clinicalMemoryData] = await Promise.all([
+      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData, clinicalMemoryData, psychiatristRxData] = await Promise.all([
         loadDocWithFallback("account", "profile"),
         loadDocWithFallback("chart", "chart"),
         loadDocWithFallback("care_plan", "careplan"),
         loadDocWithFallback("schedule", "schedule"),
         loadDocWithFallback("qa_logs", "qa_logs"),
         loadDocWithFallback("prescriptions", "prescriptions"),
-        loadDocWithFallback("clinical_memory", "clinical_memory")
+        loadDocWithFallback("clinical_memory", "clinical_memory"),
+        loadDocWithFallback("psychiatrist_rx", "psychiatrist_rx")
       ]);
 
       const resolvedMemberId = accountData?.memberId || generateMemberId(state.user.uid);
@@ -2453,6 +2589,7 @@ UPDATED_PROMPT:
       state.qaLogs = Array.isArray(qaLogsData?.entries) ? qaLogsData.entries : [];
       state.prescriptions = Array.isArray(rxData?.prescriptions) ? rxData.prescriptions : [];
       state.rxLogs = Array.isArray(rxData?.logs) ? rxData.logs : [];
+      state.psychiatristRx = Array.isArray(psychiatristRxData?.items) ? psychiatristRxData.items : [];
       state.schedule = {
         cadence: scheduleData?.cadence || { ...DEFAULT_CADENCE },
         appointments: Array.isArray(scheduleData?.appointments) ? scheduleData.appointments.map((a) => ({
@@ -2476,7 +2613,7 @@ UPDATED_PROMPT:
     }
 
     // =========================================================================
-    // 5. OPENROUTER API CLIENT & 6-ENGINE CLINICAL PIPELINE
+    // 5. OPENROUTER API CLIENT & 7-ENGINE CLINICAL PIPELINE
     // =========================================================================
     async function callOpenRouter({ engineKey, messages, temperature = 0.5 }) {
       const eng = state.engines[engineKey];
@@ -2730,6 +2867,132 @@ UPDATED_PROMPT:
       return updatedPlan;
     }
 
+    // =========================================================================
+    // 5B. ENGINE 7 — CLINICAL PSYCHIATRIST (DECISION SUPPORT, NEVER PRESCRIBING)
+    // Strictly separate from state.prescriptions (digital CBT tools).
+    // =========================================================================
+    function emptyPsychiatristHealth() {
+      return {
+        lastRunAtMs: 0,
+        reviewStatus: "",
+        suppressionReason: "",
+        patientMessage: "",
+        discussionPoints: []
+      };
+    }
+
+    const normalizeSubstanceKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    function parsePsychiatristSuggestions(rawSection) {
+      return String(rawSection || "")
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/^[-*•]\s*/, ""))
+        .filter((l) => l && l.includes("|") && !/^none\.?$/i.test(l))
+        .map((l) => {
+          const [category, name, dose, frequency, rationale, interactionNote] = l.split("|").map((p) => (p || "").trim());
+          return { category: (category || "").toUpperCase(), name: name || "", dose: dose || "", frequency: frequency || "", rationale: rationale || "", interactionNote: interactionNote || "" };
+        })
+        .filter((s) => s.name);
+    }
+
+    async function runPsychiatristReview({ carePlan, sessionId, timestampMs, dateLabel }) {
+      state.psychiatristHealth.lastRunAtMs = Date.now();
+      try {
+        if (!state.engines.psychiatrist?.loaded) {
+          throw new Error(`${state.engines.psychiatrist?.label || "Engine 7"} is not configured in Firebase (backend/ClinicalPsychiatrist).`);
+        }
+        const session = state.sessionsHistory.find((s) => s.id === sessionId) || null;
+        const riskFlags = String(session?.interpretation?.risk_flags || "None").trim();
+        const phq4Total = Number(session?.checkin?.phq4_total) || 0;
+        const band = getPhq4Band(phq4Total);
+
+        logTelemetry(`Invoking Engine 7 (${state.engines.psychiatrist.slug})…`);
+        const raw = await callOpenRouter({
+          engineKey: "psychiatrist",
+          messages: [
+            { role: "system", content: getEnginePrompt("Engine 7") },
+            { role: "user", content: `PATIENT CHART:\n${buildPatientChartContext()}\n\nALL-TIME SYMPTOM & COPING TRAJECTORY:\n${buildLongTermTrajectoryContext(session?.checkin || null)}\n\nCARE PLAN:\nFormulation: ${carePlan?.clinical_formulation || "None"}\nWorking Impressions: ${(carePlan?.diagnoses || []).join("; ") || "None"}\nActive Goals: ${(carePlan?.goals || []).join("; ") || "None"}\nNext Session Brief: ${carePlan?.next_session_brief || "None"}\n\nTODAY'S SESSION (${dateLabel || formatDateTime(timestampMs)}):\n${session?.interpretation?.raw_text || session?.interpretation?.session_summary || "Session summary unavailable."}\n\nPOST-SESSION CHECK-IN: PHQ-4 ${phq4Total}/12 (${band}) | Coping ${session?.checkin?.coping_score ?? "n/a"}/10 | RISK_FLAGS: ${riskFlags}` }
+          ],
+          temperature: 0.2
+        });
+
+        const sec = parsePlainTextSections(raw, [
+          { key: "REVIEW_STATUS", aliases: ["STATUS"] },
+          { key: "CHART_MEDICATIONS_REVIEWED", aliases: ["MEDICATIONS REVIEWED", "REVIEWED"] },
+          { key: "INTERACTION_AND_SAFETY_SCREEN", aliases: ["INTERACTION SCREEN", "SAFETY SCREEN"] },
+          { key: "SUGGESTIONS", aliases: ["SUGGESTED ITEMS", "ITEMS"] },
+          { key: "PHYSICIAN_DISCUSSION_POINTS", aliases: ["DISCUSSION POINTS"] },
+          { key: "PATIENT_MESSAGE", aliases: ["MESSAGE", "PATIENT RESPONSE"], terminal: true }
+        ]);
+
+        const reviewStatus = /COMPLETE/i.test(sec.REVIEW_STATUS) && !/HOLD/i.test(sec.REVIEW_STATUS) ? "COMPLETE" : "HOLD_INSUFFICIENT_DATA";
+        const screenText = (sec.INTERACTION_AND_SAFETY_SCREEN || "").trim();
+        const chartMedKeys = new Set((state.chart?.medications || []).map((m) => normalizeSubstanceKey(m.name)).filter(Boolean));
+        const items = [];
+        let suppressionReason = "";
+
+        // Fail closed: nothing is surfaced unless the session exists, the review completed AND the safety screen is non-empty.
+        if (!session) {
+          suppressionReason = "Session record not found — all suggestions withheld.";
+          logTelemetry(`Engine 7 gate: ${suppressionReason}`, "error");
+        } else if (reviewStatus !== "COMPLETE" || !screenText) {
+          suppressionReason = reviewStatus !== "COMPLETE"
+            ? `Engine 7 returned REVIEW_STATUS ${reviewStatus} — all suggestions withheld (fail closed).`
+            : "Engine 7 returned an empty INTERACTION_AND_SAFETY_SCREEN — all suggestions withheld (fail closed).";
+          logTelemetry(suppressionReason, "error");
+        } else {
+          const gateHold = !/^none\.?$/i.test(riskFlags) || band === "Severe";
+          for (const s of parsePsychiatristSuggestions(sec.SUGGESTIONS)) {
+            const key = normalizeSubstanceKey(s.name);
+            let gateResult = "PASS";
+            let reason = "";
+            if (key && chartMedKeys.has(key)) {
+              gateResult = "SUPPRESSED_DUPLICATE";
+              reason = `${s.name} already appears in the chart medication list (discontinued entries included).`;
+            } else if (gateHold) {
+              gateResult = "HOLD";
+              reason = `Safety gate HOLD: risk_flags="${riskFlags}", PHQ-4 ${phq4Total}/12 (${band}).`;
+            }
+            if (reason) { suppressionReason = reason; logTelemetry(`Engine 7 item suppressed — ${reason}`, "error"); }
+            items.push({ ...s, gateResult, suppressionReason: reason });
+          }
+          if (!items.length && !suppressionReason) suppressionReason = "Engine 7 returned no usable suggestions (NONE).";
+        }
+
+        const patientMessage = (sec.PATIENT_MESSAGE || "").trim();
+        if (!patientMessage) logTelemetry("Engine 7 returned an empty PATIENT_MESSAGE — items stored without a patient-facing note.", "error");
+        state.psychiatristHealth.patientMessage = patientMessage;
+        state.psychiatristHealth.discussionPoints = parseBulletList(sec.PHYSICIAN_DISCUSSION_POINTS);
+
+        // The canonical session id keeps re-runs (and reanalysis) idempotent: replace, never duplicate.
+        const kept = state.psychiatristRx.filter((r) => r.sessionId !== sessionId);
+        const stored = items.map((s) => ({
+          id: sessionId,
+          sessionId,
+          timestampMs,
+          dateLabel,
+          category: s.category || "PHYSICIAN_REQUEST",
+          name: s.name,
+          dose: s.dose,
+          frequency: s.frequency,
+          rationale: s.rationale,
+          interactionNote: s.interactionNote,
+          gateResult: s.gateResult,
+          suppressionReason: s.suppressionReason,
+          status: "proposed"
+        }));
+        state.psychiatristRx = [...stored, ...kept];
+        state.psychiatristHealth.reviewStatus = reviewStatus;
+        state.psychiatristHealth.suppressionReason = suppressionReason;
+        await saveProfileDoc("psychiatrist_rx", { items: state.psychiatristRx }, "psychiatrist_rx", false);
+
+        const heldCount = stored.filter((r) => r.gateResult !== "PASS").length;
+        logTelemetry(`Engine 7 review complete: REVIEW_STATUS ${reviewStatus}, ${stored.length} suggestion(s) surfaced, ${heldCount} suppressed/held.`, stored.length ? "success" : "info");
+        renderMyRx();
+        return stored;
+      } catch (err) { logTelemetry(`Engine 7 review skipped (${err.message}).`, "error"); return []; }
+    }
+
     async function runCadencePlanner(carePlan) {
       const missedCount = state.schedule.appointments.filter((a) => a.status === "missed").length;
       const urgentCount = (state.schedule.triageEvents || []).filter((t) => t.grantedUrgent).length;
@@ -2790,7 +3053,7 @@ UPDATED_PROMPT:
         const headersIntact = reqHeaders.every((h) => updatedPrompt.toUpperCase().includes(h));
 
         let applied = false;
-        if (targetEngine !== "NONE" && updatedPrompt && headersIntact && !/^NONE$/i.test(updatedPrompt)) {
+        if (targetEngine !== "NONE" && updatedPrompt && reqHeaders.length && headersIntact && !/^NONE$/i.test(updatedPrompt)) {
           await savePromptLibraryToFirebase({ [targetEngine]: updatedPrompt });
           applied = true;
           logTelemetry(`Engine 6 self-improved ${targetEngine} prompt (${updatedPrompt.length} chars) in Firebase.`, "success");
@@ -2930,7 +3193,7 @@ UPDATED_PROMPT:
 
     function switchTab(tab) {
       state.activeTab = tab;
-      ["session", "schedule", "careplan", "history", "settings"].forEach((k) => $(`view-${k}`).classList.toggle("hidden", k !== tab));
+      ["session", "schedule", "careplan", "history", "myrx", "settings"].forEach((k) => $(`view-${k}`).classList.toggle("hidden", k !== tab));
       document.querySelectorAll(".nav-tab").forEach((btn) => {
         const isActive = btn.dataset.tab === tab;
         const isMobileNav = btn.closest("nav")?.classList.contains("lg:hidden");
@@ -2948,6 +3211,7 @@ UPDATED_PROMPT:
       if (tab === "schedule") renderScheduleView();
       if (tab === "careplan") renderCarePlan();
       if (tab === "history") renderHistory();
+      if (tab === "myrx") renderMyRx();
       if (tab === "settings") { renderMyChart(); renderSettingsDiagnosticsSection(); }
     }
 
@@ -3034,6 +3298,7 @@ UPDATED_PROMPT:
       renderSessionView();
       renderCarePlan();
       renderMyChart();
+      renderMyRx();
     }
 
     function renderSessionView() {
@@ -3341,6 +3606,128 @@ UPDATED_PROMPT:
       $("chart-triage-log").innerHTML = triages.length ? triages.map((t) => `<div class="p-3 rounded-xl bg-paper border border-hairline text-xs"><div class="flex justify-between gap-2"><span class="font-medium text-ink">${escapeHtml(t.decision)}</span><span class="text-muted">${escapeHtml(formatDateTime(t.timestampMs))}</span></div><p class="text-muted mt-1">${escapeHtml(t.summary || "")}</p></div>`).join("") : `<div class="text-muted">No urgent triage requests on file.</div>`;
     }
 
+    // =========================================================================
+    // 7C. MyRX TAB — ENGINE 7 PHYSICIAN-DISCUSSION CONSIDERATIONS
+    // =========================================================================
+    // Discussed and cleared-by-physician items drop off the MyRX tab entirely; declined items
+    // stay visible (dimmed and red) so the patient can still see what they turned down.
+    const MYRX_HIDDEN_STATUSES = ["discussed", "cleared_by_physician"];
+    const myRxVisibleItems = () => state.psychiatristRx.filter((r) => !MYRX_HIDDEN_STATUSES.includes(r.status));
+
+    function applyMyRxTabVisibility() {
+      const show = myRxVisibleItems().length > 0;
+      document.querySelectorAll('.nav-tab[data-tab="myrx"]').forEach((btn) => { btn.style.display = show ? "" : "none"; });
+      const bar = $("mobile-tab-bar");
+      if (bar) {
+        const visible = Array.from(bar.querySelectorAll(".nav-tab")).filter((b) => b.style.display !== "none").length || 1;
+        bar.style.gridTemplateColumns = `repeat(${visible}, minmax(0, 1fr))`;
+      }
+    }
+
+    function renderMyRx() {
+      applyMyRxTabVisibility();
+      const h = state.psychiatristHealth || emptyPsychiatristHealth();
+
+      const msgCard = $("myrx-patient-message");
+      if (msgCard) {
+        const notes = [];
+        if (h.patientMessage) notes.push(`<p class="text-sm text-ink/90 leading-relaxed whitespace-pre-line">${escapeHtml(h.patientMessage)}</p>`);
+        if (Array.isArray(h.discussionPoints) && h.discussionPoints.length) {
+          notes.push(`<div class="pt-2 border-t border-sage-border space-y-1"><div class="text-[10px] font-semibold uppercase tracking-wider text-sage">Ask your physician or pharmacist</div><ul class="list-disc pl-5 text-xs text-ink/85 space-y-0.5">${h.discussionPoints.map((d) => `<li>${escapeHtml(d)}</li>`).join("")}</ul></div>`);
+        }
+        msgCard.innerHTML = notes.join("");
+        msgCard.classList.toggle("hidden", !notes.length);
+      }
+
+      const list = $("myrx-list");
+      if (!list) return;
+      const visible = myRxVisibleItems();
+      if (!visible.length) {
+        list.innerHTML = `<div class="m-card p-8 text-center text-sm text-muted">Nothing is waiting on you here. Items you marked discussed or cleared by your physician have been moved off this list.</div>`;
+        return;
+      }
+
+      const statusBadge = {
+        proposed: "bg-sage-light text-sage border-sage-border",
+        discussed: "bg-stone text-ink border-hairline",
+        declined: "bg-rose-bg text-rose-ink border-rose-border",
+        cleared_by_physician: "bg-sage-light text-sage border-sage-border"
+      };
+      const statusLabel = {
+        proposed: "New",
+        discussed: "Discussed",
+        declined: "Declined",
+        cleared_by_physician: "Cleared by physician"
+      };
+      const catBadge = (cat) => cat === "PHYSICIAN_REQUEST"
+        ? "bg-amber-bg text-amber-ink border-amber-border"
+        : cat === "SUPPLEMENT" ? "bg-stone text-ink border-hairline" : "bg-sage-light text-sage border-sage-border";
+
+      const buildCardHtml = (r, idx) => {
+        const isPhysicianRequest = r.category === "PHYSICIAN_REQUEST";
+        const held = Boolean(r.gateResult) && r.gateResult !== "PASS";
+        const isDeclined = r.status === "declined";
+        return `
+          <div class="m-card p-5 space-y-3 ${isDeclined ? "opacity-60 bg-rose-bg/50 border-rose-border" : ""}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold ${isDeclined ? "text-rose-ink line-through" : "text-ink"}">${escapeHtml(r.name)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border ${catBadge(r.category)}">${escapeHtml(isPhysicianRequest ? "Discuss with your prescriber" : "OTC to consider")}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border ${statusBadge[r.status] || "bg-stone text-muted border-hairline"}">${escapeHtml(statusLabel[r.status] || r.status || "New")}</span>
+                ${held ? `<span class="text-[10px] px-2 py-0.5 rounded-full border bg-amber-bg text-amber-ink border-amber-border">Held: ${escapeHtml(r.gateResult)}</span>` : ""}
+              </div>
+              <span class="text-[10px] text-muted shrink-0">${escapeHtml(r.dateLabel || formatDateTime(r.timestampMs))}</span>
+            </div>
+            ${r.dose || r.frequency ? `<div class="text-xs ${isDeclined ? "text-muted" : "text-ink/85"}">${escapeHtml([r.dose, r.frequency].filter(Boolean).join(" · "))}</div>` : ""}
+            ${r.rationale ? `<p class="text-xs text-muted leading-relaxed">${escapeHtml(r.rationale)}</p>` : ""}
+            ${r.interactionNote ? `<p class="text-[11px] text-amber-ink bg-amber-bg border border-amber-border rounded-xl px-3 py-2 leading-relaxed">${escapeHtml(r.interactionNote)}</p>` : ""}
+            ${held && r.suppressionReason ? `<p class="text-[10px] text-muted">Safety gate: ${escapeHtml(r.suppressionReason)}</p>` : ""}
+            ${isDeclined ? `<p class="text-[11px] text-rose-ink leading-relaxed">You marked this as declined. Nothing here changes your current medications.</p>` : ""}
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button type="button" data-myrx-idx="${idx}" data-myrx-sid="${escapeHtml(r.sessionId)}" data-myrx-name="${escapeHtml(r.name)}" data-myrx-action="discussed" class="myrx-action-btn m-btn-secondary !min-h-[36px] !py-1.5 text-xs">Mark discussed</button>
+              <button type="button" data-myrx-idx="${idx}" data-myrx-sid="${escapeHtml(r.sessionId)}" data-myrx-name="${escapeHtml(r.name)}" data-myrx-action="declined" class="myrx-action-btn m-btn-secondary !min-h-[36px] !py-1.5 text-xs">Decline</button>
+              <button type="button" data-myrx-idx="${idx}" data-myrx-sid="${escapeHtml(r.sessionId)}" data-myrx-name="${escapeHtml(r.name)}" data-myrx-action="cleared_by_physician" class="myrx-action-btn m-btn-secondary !min-h-[36px] !py-1.5 text-xs">Cleared by physician</button>
+              <button type="button" data-myrx-idx="${idx}" data-myrx-sid="${escapeHtml(r.sessionId)}" data-myrx-name="${escapeHtml(r.name)}" class="myrx-copy-btn m-btn-secondary !min-h-[36px] !py-1.5 text-xs">Copy</button>
+            </div>
+          </div>`;
+      };
+
+      // Two clearly separated groups so it is obvious what needs a prescriber versus what is
+      // an over-the-counter / supplement item to review with a pharmacist.
+      const groupHtml = (title, hint, items) => !items.length ? "" : `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 px-1">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink">${escapeHtml(title)}</h2>
+            <span class="text-[10px] text-muted">${escapeHtml(hint)}</span>
+          </div>
+          ${items.map((r) => buildCardHtml(r, state.psychiatristRx.indexOf(r))).join("")}
+        </div>`;
+
+      const physicianItems = visible.filter((r) => r.category === "PHYSICIAN_REQUEST");
+      const otcItems = visible.filter((r) => r.category !== "PHYSICIAN_REQUEST");
+
+      list.innerHTML =
+        groupHtml("Suggested changes to discuss with your prescriber", "Medication changes only your prescriber can make", physicianItems) +
+        groupHtml("OTC items & supplements to consider", "Non-prescription items to review with your pharmacist", otcItems);
+
+      list.querySelectorAll(".myrx-action-btn").forEach((btn) => btn.onclick = async () => {
+        const rec = state.psychiatristRx.find((x) => x.sessionId === btn.dataset.myrxSid && x.name === btn.dataset.myrxName);
+        if (!rec) return;
+        rec.status = btn.dataset.myrxAction;
+        rec.updatedAtMs = Date.now();
+        await saveProfileDoc("psychiatrist_rx", { items: state.psychiatristRx }, "psychiatrist_rx", false);
+        renderMyRx();
+        showToast("Care consideration updated.");
+      });
+
+      list.querySelectorAll(".myrx-copy-btn").forEach((btn) => btn.onclick = async () => {
+        const rec = state.psychiatristRx.find((x) => x.sessionId === btn.dataset.myrxSid && x.name === btn.dataset.myrxName);
+        if (!rec) return;
+        await copyTextToClipboard(`${rec.name} ${rec.dose || ""} (${rec.frequency || "timing to confirm"}) — ${rec.category}. Rationale: ${rec.rationale || ""} Safety note: ${rec.interactionNote || ""} Discuss with your prescriber; do not change current medications without them.`);
+        showToast("Consideration copied.");
+      });
+    }
+
     function renderAccountCard() {
       const displayName = state.userProfile.name || "Mindful Patient";
       const initial = displayName.charAt(0).toUpperCase();
@@ -3363,10 +3750,29 @@ UPDATED_PROMPT:
       const on = Boolean(state.diagnosticsEnabled);
       $("settings-diagnostics-section")?.classList.toggle("hidden", !on);
       updateDiagnosticsBannerUi();
+
+      const resyncBtn = $("diag-settings-resync-engines");
+      if (resyncBtn) {
+        const inSession = Boolean(getActiveAppointment());
+        const busy = Boolean(state.busy.resync);
+        resyncBtn.disabled = inSession || busy;
+        resyncBtn.title = inSession
+          ? "Finish the active session before resyncing engines."
+          : busy
+            ? "A resync is already running."
+            : "Re-runs only the ticked engines against the most recent session.";
+        setResyncControlsDisabled(inSession || busy);
+        if (!busy && $("diag-resync-status") && !$("diag-resync-status").textContent.trim()) {
+          $("diag-resync-status").textContent = inSession
+            ? "Finish the active session to enable resync."
+            : `${RESYNC_ENGINE_SELECTION.filter((e) => !e.disabled && e.checkboxId && $(e.checkboxId)?.checked).length} of ${RESYNC_ENGINE_SELECTION.filter((e) => !e.disabled).length} engines ticked.`;
+        }
+      }
+
       if (!on) return;
 
       if ($("prompt-library-status")) {
-        $("prompt-library-status").textContent = `Source: ${state.promptLibrarySource}. Engine 6 updates prompts automatically after completed sessions. Note: the Engine 3 default now emits a LONGITUDINAL_PATTERN section — refresh backend/Promptlibrary (Save Prompts, or Reset Defaults) so already-seeded prompts pick it up.`;
+        $("prompt-library-status").textContent = `Source: ${state.promptLibrarySource}. Engine 6 updates prompts automatically after completed sessions. Note: the Engine 3 default now emits a LONGITUDINAL_PATTERN section and the Engine 7 default emits the psychiatry review headers — refresh backend/Promptlibrary (Save Prompts, or Reset Defaults) so already-seeded prompts pick them up.`;
       }
 
       $("settings-engine-cards").innerHTML = Object.values(state.engines).map((eng) => `
@@ -3399,6 +3805,60 @@ UPDATED_PROMPT:
           <p class="text-ink/85 leading-relaxed">${escapeHtml(e.auditSummary || "")}</p>
           ${e.changeRationale ? `<p class="text-[11px] text-sage"><strong>Refinement:</strong> ${escapeHtml(e.changeRationale)}</p>` : ""}
         </div>`).join("") : `<div>No QA audits recorded yet. Engine 6 automatically reviews transcripts after each completed session.</div>`;
+
+      const mhCard = $("memory-health-card");
+      if (mhCard) {
+        const mh = state.memoryHealth || emptyMemoryHealth();
+        const rows = [
+          ["Last Write", mh.lastWriteAtMs ? formatDateTime(mh.lastWriteAtMs) : "Never"],
+          ["Write Source", mh.writeSource || "—"],
+          ["Last Session Written", mh.lastSessionIdWritten || "—"],
+          ["Stored Summaries", `${mh.storedSummaryCount || 0} / ${MEMORY_STORED_CAP}`],
+          ["Handed To Therapist", `Up to ${MEMORY_SUMMARY_LIMIT} newest`],
+          ["Last Handshake", mh.lastHandshakeAtMs ? formatDateTime(mh.lastHandshakeAtMs) : "Never"],
+          ["Fallback Reason", mh.fallbackReason || "None"]
+        ];
+        const srcBadge = mh.writeSource === "firestore"
+          ? "bg-sage-light text-sage border-sage-border"
+          : mh.writeSource ? "bg-amber-bg text-amber-ink border-amber-border" : "bg-stone text-muted border-hairline";
+        const hsBadge = mh.handshakeResult === "success"
+          ? "bg-sage-light text-sage border-sage-border"
+          : mh.handshakeResult ? "bg-amber-bg text-amber-ink border-amber-border" : "bg-stone text-muted border-hairline";
+        mhCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Clinical Memory Health</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border ${srcBadge}">${escapeHtml(mh.writeSource || "No writes yet")}</span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            ${rows.map(([k, v]) => `<div class="flex items-start justify-between gap-3"><span class="text-muted shrink-0">${escapeHtml(k)}</span><span class="text-ink/85 text-right break-all">${escapeHtml(v)}</span></div>`).join("")}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="text-[10px] uppercase tracking-wider text-muted">Handshake</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border ${hsBadge}">${escapeHtml(mh.handshakeResult || "Not run yet")}</span>
+          </div>`;
+      }
+
+      const e7Card = $("engine7-health-card");
+      if (e7Card) {
+        const h = state.psychiatristHealth || emptyPsychiatristHealth();
+        const counts = state.psychiatristRx.reduce((acc, r) => { acc[r.category] = (acc[r.category] || 0) + 1; return acc; }, {});
+        const countText = Object.keys(counts).length ? Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(" · ") : "None";
+        const stBadge = h.reviewStatus === "COMPLETE"
+          ? "bg-sage-light text-sage border-sage-border"
+          : h.reviewStatus ? "bg-amber-bg text-amber-ink border-amber-border" : "bg-stone text-muted border-hairline";
+        e7Card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Engine 7 · Psychiatry Review</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border ${stBadge}">${escapeHtml(h.reviewStatus || "Not run yet")}</span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            ${[
+              ["Last Run", h.lastRunAtMs ? formatDateTime(h.lastRunAtMs) : "Never"],
+              ["Suggestions By Category", countText],
+              ["Most Recent Suppression", h.suppressionReason || "None"]
+            ].map(([k, v]) => `<div class="flex items-start justify-between gap-3"><span class="text-muted shrink-0">${escapeHtml(k)}</span><span class="text-ink/85 text-right break-all">${escapeHtml(v)}</span></div>`).join("")}
+          </div>`;
+      }
     }
 
     function updateDiagnosticsBannerUi() {
@@ -3798,6 +4258,7 @@ UPDATED_PROMPT:
 
     async function completeSessionWithCheckin() {
       if (state.busy.saving) return;
+      if (state.busy.resync) return showToast("A diagnostics resync is running—one moment.");
       if (state.busy.chat) {
         showToast("Please wait for the therapist to finish responding.");
         return;
@@ -3835,7 +4296,12 @@ UPDATED_PROMPT:
         clearInterval(state.timerInterval);
 
         setSaveProgress(72, "Updating appointment schedule…", "Confirming your recommended session cadence…");
-        await runCadencePlanner(updatedPlan);
+        await Promise.all(POST_SESSION_ENGINES.map((e) => e.run({
+          carePlan: updatedPlan,
+          sessionId,
+          timestampMs: sessionTimestampMs,
+          dateLabel: sessionDateLabel
+        })));
         setSaveProgress(88, "Finalizing clinical record…", "Completing post-session quality review…");
         await runQualityAssuranceAudit({ transcriptMessages: savedTranscript, interpretation, carePlan: updatedPlan, sessionId });
 
@@ -3869,12 +4335,143 @@ UPDATED_PROMPT:
             dateLabel: target.dateLabel,
             checkin: target.checkin || null
           });
+          await runPsychiatristReview({ carePlan: updatedPlan, sessionId: target.id, timestampMs: target.timestampMs, dateLabel: target.dateLabel });
           await runQualityAssuranceAudit({ transcriptMessages: target.transcript, interpretation: target.interpretation, carePlan: updatedPlan, sessionId: target.id });
           showToast("Latest session reanalyzed, Care Plan updated & QA review completed.");
         } else showToast("Historical SOAP note refreshed (active Care Plan preserved).");
         renderHistory(); renderCarePlan(); renderMyChart();
       } catch (err) { logTelemetry(`Reanalyze error: ${err.message}`, "error"); showToast("Could not reanalyze session."); }
       finally { btnEl.disabled = false; btnEl.textContent = btnEl.dataset.defaultLabel || "Reanalyze Session"; }
+    }
+
+    // Engine 4 is the annual intake gate. A resync re-reviews the stored intake transcript but
+    // never overwrites the permanent chart, so manually added medications cannot be clobbered.
+    async function runIntakeResyncReview() {
+      if (!state.intakeMessages?.length) {
+        logTelemetry("Resync: Engine 4 skipped (no stored intake transcript to re-review).", "error");
+        return { skipped: true, note: "No stored intake transcript" };
+      }
+      logTelemetry(`Invoking Engine 4 (${state.engines.intake.slug}) to re-review the stored intake transcript…`);
+      const transcript = state.intakeMessages.map((m) => `${m.role === "user" ? "PATIENT" : "CLINICIAN"}: ${m.content}${m.attachmentText ? "\n[UPLOADED LABS]: " + m.attachmentText : ""}`).join("\n\n");
+      const raw = await callOpenRouter({
+        engineKey: "intake",
+        messages: [
+          { role: "system", content: `Re-review this annual medical-psychiatric intake transcript. Do NOT output JSON. Use these exact headers:
+
+MEDICAL_HISTORY:
+(One per line formatted as: Condition | Controlled/Partially Controlled/Uncontrolled | brief note)
+
+MEDICATIONS:
+(One per line formatted as: Name | Dosage | Timing & adherence notes)
+
+LABS_AND_BASELINES:
+(Summarize recent lab results, sleep, caffeine/substances, and physiological baselines)
+
+SUMMARY:
+(2-3 sentence clinical overview)` },
+          { role: "user", content: transcript }
+        ],
+        temperature: 0.2
+      });
+      const sec = parsePlainTextSections(raw, [
+        { key: "MEDICAL_HISTORY", aliases: ["PAST MEDICAL HISTORY", "HISTORY", "CONDITIONS"] },
+        { key: "MEDICATIONS", aliases: ["CURRENT MEDICATIONS", "MEDS"] },
+        { key: "LABS_AND_BASELINES", aliases: ["LABS", "RECENT LABS", "BASELINES", "PHYSIOLOGICAL BASELINES"] },
+        { key: "SUMMARY", aliases: ["CLINICAL SUMMARY", "OVERVIEW"] }
+      ]);
+      logTelemetry(`Engine 4 intake re-review complete (${(sec.SUMMARY || sec._raw || "").length} chars) — permanent chart left unchanged.`, "success");
+      return sec;
+    }
+
+    // Single dispatch point for a resync: registry engines first, then the engines that only
+    // exist on the resync path. Engine order in RESYNC_ENGINE_SELECTION guarantees 2 → 3 → 4 → 5 → 6 → 7.
+    async function runResyncEngine(key, ctx, target) {
+      const registered = POST_SESSION_ENGINES.find((e) => e.key === key);
+      if (registered) return registered.run(ctx);
+      if (key === "interpreter") {
+        target.interpretation = await runSessionInterpreter(target.checkin || null, target.transcript);
+        await saveSessionRecord(target);
+        return target.interpretation;
+      }
+      if (key === "careplan") {
+        ctx.carePlan = await runCarePlanSupervisor(target.interpretation, target.checkin || null, target.id, {
+          id: target.id,
+          timestampMs: target.timestampMs,
+          dateLabel: target.dateLabel,
+          checkin: target.checkin || null
+        });
+        return ctx.carePlan;
+      }
+      if (key === "intake") return runIntakeResyncReview();
+      if (key === "qa") return runQualityAssuranceAudit({ transcriptMessages: target.transcript, interpretation: target.interpretation, carePlan: ctx.carePlan, sessionId: target.id });
+      return null;
+    }
+
+    // Diagnostics-only: re-run the ticked engines against the most recent session.
+    async function runPostSessionEngineResync() {
+      if (state.busy.resync) return;
+      if (getActiveAppointment()) return showToast("Finish the active session before resyncing.");
+      const target = state.sessionsHistory[0];
+      if (!target?.transcript?.length) return showToast("No completed session transcript available to resync.");
+
+      const selected = RESYNC_ENGINE_SELECTION.filter((e) => !e.disabled && e.checkboxId && $(e.checkboxId)?.checked);
+      if (!selected.length) return showToast("Tick at least one engine to resync.");
+
+      const confirmed = await showConfirm({
+        title: "Resync selected engines?",
+        body: `This re-runs ${selected.map((e) => e.label).join(", ")} against your most recent session. The care plan and private clinical memory may be rewritten, the recommended cadence may change, and Engine 6 may rewrite the live engine prompts.`,
+        okLabel: "Resync Engines",
+        cancelLabel: "Cancel"
+      });
+      if (!confirmed) return;
+
+      state.busy.resync = true;
+      const resyncBtn = $("diag-settings-resync-engines");
+      if (resyncBtn) resyncBtn.disabled = true;
+      setResyncControlsDisabled(true);
+      if ($("diag-resync-status")) $("diag-resync-status").textContent = `Running: ${selected.map((e) => e.label).join(", ")}…`;
+      $("saving-done-actions")?.classList.add("hidden");
+      $("saving-modal")?.classList.remove("hidden");
+      setSaveProgress(10, "Re-running selected engines…", `Queued: ${selected.map((e) => e.label).join(", ")}…`);
+
+      const results = [];
+      try {
+        const ctx = { carePlan: state.carePlan, sessionId: target.id, timestampMs: target.timestampMs, dateLabel: target.dateLabel };
+        let i = 0;
+        for (const spec of selected) {
+          i++;
+          setSaveProgress(10 + Math.round((i / (selected.length + 1)) * 80), `Re-running ${spec.label}…`, "Applying the engine output…");
+          try {
+            await runResyncEngine(spec.key, ctx, target);
+            results.push({ label: spec.label, ok: true, note: "Completed" });
+            logTelemetry(`Resync: ${spec.label} completed.`, "success");
+          } catch (err) {
+            results.push({ label: spec.label, ok: false, note: err.message || "Engine error" });
+            logTelemetry(`Resync: ${spec.label} failed (${err.message}).`, "error");
+          }
+        }
+
+        setSaveProgress(100, "Resync Complete", "Selected engines are up to date.");
+        state.lastSaveSucceeded = true;
+        $("saving-close-btn").textContent = "View Updated Care Plan";
+        renderCarePlan(); renderHistory(); renderMyChart(); renderMyRx(); renderScheduleView(); renderSettingsDiagnosticsSection();
+        const ranCount = results.filter((r) => r.ok).length;
+        const summary = `Last resync ${formatDateTime(Date.now())} — ${ranCount}/${selected.length} re-ran: ${results.map((r) => `${r.label} ${r.ok ? "ok" : "failed"}`).join("; ")}.`;
+        if ($("diag-resync-status")) $("diag-resync-status").textContent = summary;
+        showToast(`Resync complete — ${ranCount}/${selected.length} selected engines re-ran.`);
+      } catch (err) {
+        logTelemetry(`Post-session resync error: ${err.message}`, "error");
+        state.lastSaveSucceeded = false;
+        $("saving-close-btn").textContent = "Return to Care Plan";
+        setSaveProgress(100, "Resync Could Not Finish", `Your existing chart and care plan are unchanged (${err.message}).`);
+        if ($("diag-resync-status")) $("diag-resync-status").textContent = `Resync failed: ${err.message}`;
+        showToast("Resync could not finish—check the Telemetry Log.");
+      } finally {
+        state.busy.resync = false;
+        setResyncControlsDisabled(false);
+        renderSettingsDiagnosticsSection();
+        $("saving-done-actions")?.classList.remove("hidden");
+      }
     }
 
     const needsAnnualIntake = () => !state.chart?.completedAtMs || (Date.now() - state.chart.completedAtMs) / 86400000 >= 365;
@@ -4380,6 +4977,7 @@ SUMMARY:
     $("diag-settings-open-intake").onclick = () => openIntakeGate(true);
     $("diag-settings-open-triage").onclick = openTriageModal;
     $("diag-settings-open-checkin").onclick = openCheckinModal;
+    $("diag-settings-resync-engines").onclick = runPostSessionEngineResync;
     $("reload-firebase-btn").onclick = loadEngineConfigsFromFirebase;
     $("diag-settings-clear-log").onclick = () => { $("telemetry-log").innerHTML = ""; };
 
@@ -4393,7 +4991,7 @@ SUMMARY:
     };
 
     $("diag-settings-seed-prompts").onclick = async () => {
-      if (!await showConfirm({ title: "Reset all prompts to defaults?", body: "This restores the default clinical instructions for Engines 1–6 in your Prompt Library.", okLabel: "Reset Defaults" })) return;
+      if (!await showConfirm({ title: "Reset all prompts to defaults?", body: "This restores the default clinical instructions for Engines 1–7 in your Prompt Library.", okLabel: "Reset Defaults" })) return;
       await savePromptLibraryToFirebase({ ...DEFAULT_PROMPTS });
       showToast("Default prompts restored.");
     };
@@ -4547,7 +5145,7 @@ SUMMARY:
       }
       await Promise.all([loadEngineConfigsFromFirebase(), loadUserData()]);
       if (state.prescriptionTestMode) await populateAllTestPrescriptions();
-      renderAccountCard(); renderCarePlan(); renderHistory(); renderMyChart(); renderScheduleView(); renderSettingsDiagnosticsSection();
+      renderAccountCard(); renderCarePlan(); renderHistory(); renderMyChart(); renderMyRx(); renderScheduleView(); renderSettingsDiagnosticsSection();
       startWaitingRoomWatcher();
 
       if (needsAnnualIntake() && !state.allDiagnosticsUnlocked) openIntakeGate(false);
