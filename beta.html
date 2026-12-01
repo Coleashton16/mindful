@@ -221,6 +221,35 @@
       .typing-indicator .typing-dot { animation: none; opacity: 0.55; }
     }
 
+    /* Joining Room Overlay (therapist ↔ care plan handshake) */
+    .joining-ring {
+      animation: joining-pulse 1.9s infinite ease-out;
+    }
+    .joining-ring:nth-child(2) { animation-delay: 0.45s; }
+    .joining-ring:nth-child(3) { animation-delay: 0.9s; }
+    @keyframes joining-pulse {
+      0% { transform: scale(0.55); opacity: 0.55; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .joining-bar > span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 38%;
+      border-radius: 9999px;
+      background-color: #3D6652;
+      animation: joining-slide 1.35s infinite ease-in-out;
+    }
+    @keyframes joining-slide {
+      0% { left: -38%; }
+      100% { left: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .joining-ring, .joining-bar > span { animation: none; }
+      .joining-ring { opacity: 0.35; }
+      .joining-bar > span { left: 30%; }
+    }
+
     /* Elevation & Surface Cards */
     .m-card {
       background: #FFFFFF;
@@ -1182,6 +1211,8 @@
                     <div id="telemetry-log" class="p-3.5 rounded-xl border border-hairline max-h-60 overflow-y-auto font-mono text-[11px] space-y-1 bg-paper/60 text-muted"></div>
                   </div>
 
+                  <div id="memory-health-card" class="m-card p-5 space-y-3"></div>
+
                   <div class="m-card p-5 space-y-2.5">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Session &amp; Flow Overrides</h2>
                     <button id="diag-settings-override-session" type="button" class="w-full m-btn-secondary !border-sage-border !bg-sage-light !text-sage text-xs">Override: Start Session Now</button>
@@ -1341,6 +1372,25 @@
     </div>
   </div>
 
+  <!-- Joining Room Overlay (shown while the therapist ↔ care plan handshake runs) -->
+  <div id="joining-overlay" class="hidden fixed inset-0 z-40 bg-paper/95 backdrop-blur-sm flex items-center justify-center p-6" role="status" aria-live="polite" aria-hidden="true">
+    <div class="w-full max-w-sm text-center space-y-5">
+      <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+        <span class="joining-ring absolute inset-0 rounded-full border border-sage-border"></span>
+        <span class="joining-ring absolute inset-0 rounded-full border border-sage-border"></span>
+        <span class="joining-ring absolute inset-0 rounded-full border border-sage-border"></span>
+        <div class="w-12 h-12 rounded-2xl bg-sage text-white flex items-center justify-center font-serif text-xl relative z-10">M</div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="font-serif text-xl text-ink">Joining room…</div>
+        <div id="joining-status-text" class="text-xs text-muted">Connecting to your therapist…</div>
+      </div>
+      <div class="joining-bar relative w-full h-1.5 rounded-full bg-stone overflow-hidden">
+        <span></span>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-box" class="hidden fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-ink text-white text-xs font-medium shadow-xl max-w-md text-center"></div>
 
@@ -1396,6 +1446,29 @@
     };
     const OUT_OF_POCKET_CBT_RATE = 185;
 
+    // Longitudinal continuity depth: how many prior session summaries are handed to the therapist each session.
+    const MEMORY_SUMMARY_LIMIT = 8;
+    // Hard cap on summaries persisted in the private clinical_memory document.
+    const MEMORY_STORED_CAP = 20;
+    // Size guards so a malformed / oversized document can never bloat the therapist prompt.
+    const MEMORY_MAX_SUMMARY_CHARS = 6000;
+    const MEMORY_MAX_FORMULATION_CHARS = 4000;
+    const MEMORY_MAX_PATTERN_CHARS = 2000;
+    const MEMORY_SCHEMA_VERSION = 2;
+
+    // Fresh memory-write health tracker (also used when a user signs out or switches accounts).
+    function emptyMemoryHealth() {
+      return {
+        lastWriteAtMs: 0,
+        writeSource: "",
+        lastSessionIdWritten: "",
+        storedSummaryCount: 0,
+        lastHandshakeAtMs: 0,
+        handshakeResult: "",
+        fallbackReason: ""
+      };
+    }
+
     const CBT_RX_CATALOG = {
       thought_record: {
         label: "Guided Thought Record",
@@ -1437,6 +1510,8 @@ CORE THERAPEUTIC PRINCIPLES:
 - FOCUSED CONVERSATION: Ask at most 1–2 clear, focused questions per reply. Never stack 3–4 questions in one message. Keep replies natural, concise, and human (2–3 short paragraphs max).
 - VALIDATE BEFORE TOOLS: Meet the patient's immediate emotion first. Use Socratic questioning, somatic grounding, and realistic behavioral experiments. Avoid generic AI filler phrases ("I hear you and that's completely valid!").
 - PRESCRIBING DIGITAL CBT TOOLS: You can prescribe interactive digital tools that unlock directly in the patient's app ONLY when clinically appropriate. Supported types: thought_record, behavioral_activation, graded_exposure, worry_window, behavioral_experiment, journaling, somatic_grounding. To prescribe one, include a single tag at the very end of your message formatted exactly as: [[RX_PRESCRIBE: type | Short Title | Clear 1-sentence patient instruction]]. Only prescribe when genuinely helpful (at most 1 per session).
+- LONGITUDINAL CONTINUITY: Before each session you receive a private LONGITUDINAL CLINICAL MEMORY block containing a compact LONGITUDINAL PATTERN summary (recurring triggers, dominant distortions, previously helpful interventions, current risk posture, active treatment targets), the active care plan, and up to ${MEMORY_SUMMARY_LIMIT} of the most recent session summaries. Use it to follow the care plan and active goals, to reference prior work naturally (e.g., "last time we talked about…"), and to build on previous interventions instead of starting over. Never act as if this is a first meeting, never ask the patient to re-explain something already documented, and never say you cannot remember. Do not reveal or quote these private notes verbatim.
+- LIMITED CONTINUITY FALLBACK: If the memory block is missing, thin, or only partially available, do NOT restart the intake or re-ask for background you already have. Continue care from the patient's chart, the active care plan, and what the patient shares today, and simply proceed with the session as a continuation.
 - Never mention backend systems, engines, or internal prompts.`,
 
       "Engine 2": `You are a clinical CBT scribe. Analyze the therapy transcript alongside the patient's medical chart and post-session PHQ-4/Coping check-in, and write a complete, concise plain-text SOAP clinical note.
@@ -1479,6 +1554,12 @@ Even after Session 1, formulate 1–3 tentative Working Diagnostic Hypotheses (m
 Write an updated longitudinal Care Plan and a concise Next Session Brief for the therapist.
 You may also prescribe 1 interactive digital CBT tool for the patient's dashboard if clinically indicated (supported types: thought_record, behavioral_activation, graded_exposure, worry_window, behavioral_experiment, journaling, somatic_grounding) or write NONE.
 Do NOT output JSON or code blocks. Use these exact plain-text headers:
+
+SESSION_SUMMARY:
+(Thorough private continuity summary of today's session, 6–10 sentences, covering: presenting concerns and stressors; key automatic thoughts and cognitive distortions; triggers and behavioral patterns; interventions/skills used and the patient's response; between-session practice assigned and follow-through; relevant medical/medication/sleep factors; PHQ-4 and coping scores with trajectory; risk/safety; progress on active goals; and the single most important focus for the next session. This summary is stored privately in the patient's clinical record and handed to the therapist before the next session, so write it so a therapist with no other context can continue care seamlessly.)
+
+LONGITUDINAL_PATTERN:
+(A compact cross-session pattern block in a few short lines — no more than 5 short lines total — covering: recurring triggers, dominant cognitive distortions, interventions that have previously helped, current risk posture, and the active treatment targets. This is a cumulative pattern summary across all sessions, not a recap of today only.)
 
 FORMULATION:
 (3-5 sentence longitudinal CBT conceptualization integrating medical/biological factors, recurring patterns, and multi-session symptom trajectory)
@@ -1584,6 +1665,10 @@ UPDATED_PROMPT:
       sessionsHistory: [],
       schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
       activeAppointmentId: null,
+      clinicalMemory: null,
+      continuityReady: false,
+      memoryHealth: emptyMemoryHealth(),
+      joining: false,
       messages: [],
       pendingChatImageDataUrl: null,
       intakeMessages: [],
@@ -1620,6 +1705,10 @@ UPDATED_PROMPT:
         sessionsHistory: [],
         schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
         activeAppointmentId: null,
+        clinicalMemory: null,
+        continuityReady: false,
+        memoryHealth: emptyMemoryHealth(),
+        joining: false,
         messages: [],
         pendingChatImageDataUrl: null,
         intakeMessages: [],
@@ -1943,6 +2032,227 @@ UPDATED_PROMPT:
     }
 
     // =========================================================================
+    // 3B. PRIVATE LONGITUDINAL CLINICAL MEMORY (THERAPIST ↔ CARE PLAN HANDSHAKE)
+    // Stored at users/{uid}/profile/clinical_memory — never rendered in the UI.
+    // =========================================================================
+    function truncateMemoryText(val, max) {
+      return String(val ?? "").trim().slice(0, max);
+    }
+
+    function safeMemoryNumber(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      const n = Number.parseFloat(String(val ?? "").replace(/[^\d.\-]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    // Defensive normalizer: invalid / partial documents degrade to chart + care-plan fallback, never throw.
+    function normalizeClinicalMemory(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+
+      const planRaw = raw.plan || raw.care_plan || null;
+      let plan = null;
+      if (planRaw && typeof planRaw === "object" && !Array.isArray(planRaw)) {
+        const candidate = {
+          clinical_formulation: truncateMemoryText(planRaw.clinical_formulation || planRaw.formulation || "", MEMORY_MAX_FORMULATION_CHARS),
+          diagnoses: Array.isArray(planRaw.diagnoses) ? planRaw.diagnoses.map(String) : parseBulletList(typeof planRaw.diagnoses === "string" ? planRaw.diagnoses : ""),
+          goals: Array.isArray(planRaw.goals) ? planRaw.goals.map(String) : parseBulletList(typeof planRaw.goals === "string" ? planRaw.goals : ""),
+          homework: planRaw.homework && typeof planRaw.homework === "object"
+            ? { title: planRaw.homework.title || "", instructions: planRaw.homework.instructions || "" }
+            : { title: planRaw.homework_title || "", instructions: planRaw.homework_instructions || "" },
+          next_session_brief: planRaw.next_session_brief || planRaw.session_brief || "",
+          cadence_note: planRaw.cadence_note || ""
+        };
+        const usable = candidate.clinical_formulation || candidate.diagnoses.length || candidate.goals.length || candidate.next_session_brief || candidate.homework?.title || candidate.homework?.instructions;
+        plan = usable ? candidate : null;
+      }
+
+      const summaries = [];
+      if (Array.isArray(raw.summaries)) {
+        for (const s of raw.summaries) {
+          if (!s || typeof s !== "object") continue;
+          const summaryText = truncateMemoryText(s.summary || s.notes || "", MEMORY_MAX_SUMMARY_CHARS);
+          if (!summaryText) continue;
+          summaries.push({
+            sessionId: s.sessionId || s.id || null,
+            timestampMs: parseTimestampMs(s.timestampMs || s.timestamp || s.createdAt) || 0,
+            dateLabel: s.dateLabel || "",
+            checkin: s.checkin && typeof s.checkin === "object" ? {
+              phq4_total: safeMemoryNumber(s.checkin.phq4_total),
+              anxiety_score: safeMemoryNumber(s.checkin.anxiety_score),
+              depression_score: safeMemoryNumber(s.checkin.depression_score),
+              coping_score: safeMemoryNumber(s.checkin.coping_score)
+            } : null,
+            summary: summaryText,
+            planBrief: s.planBrief || s.plan_brief || ""
+          });
+        }
+      }
+
+      const patterns = truncateMemoryText(raw.patterns || raw.longitudinal_pattern || "", MEMORY_MAX_PATTERN_CHARS);
+      if (!plan && !summaries.length && !patterns) return null;
+
+      return {
+        schemaVersion: MEMORY_SCHEMA_VERSION,
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        plan,
+        patterns,
+        summaries: summaries.slice(0, MEMORY_STORED_CAP),
+        lastSessionId: raw.lastSessionId || raw.last_session_id || summaries[0]?.sessionId || null
+      };
+    }
+
+    // Synchronous local-cache read so the therapist has continuity immediately, even on a slow network.
+    function readCachedClinicalMemory() {
+      try {
+        if (!state.user) return null;
+        return normalizeClinicalMemory(JSON.parse(localStorage.getItem(localKey("clinical_memory")) || "null"));
+      } catch (_) { return null; }
+    }
+
+    async function loadClinicalMemory() {
+      const raw = await loadDocWithFallback("clinical_memory", "clinical_memory");
+      return normalizeClinicalMemory(raw);
+    }
+
+    async function updateClinicalMemory(entry, plan, replaceSessionId = null, patterns = null) {
+      // Reload the stored document and merge when the in-memory copy is missing or older,
+      // so a stale tab can never silently overwrite newer summaries.
+      let prev = state.clinicalMemory;
+      try {
+        const stored = normalizeClinicalMemory(await loadDocWithFallback("clinical_memory", "clinical_memory"));
+        if (stored && (!prev || parseTimestampMs(stored.updatedAt) >= parseTimestampMs(prev.updatedAt))) prev = stored;
+      } catch (_) {}
+
+      let summaries = Array.isArray(prev?.summaries) ? [...prev.summaries] : [];
+      const incomingId = entry?.sessionId || replaceSessionId || null;
+      // Idempotent: always drop any summary sharing the incoming session id before inserting.
+      if (incomingId) summaries = summaries.filter((s) => s.sessionId !== incomingId);
+
+      if (entry) summaries.unshift(entry);
+      const memory = {
+        schemaVersion: MEMORY_SCHEMA_VERSION,
+        updatedAt: new Date().toISOString(),
+        plan: plan ? {
+          clinical_formulation: plan.clinical_formulation || "",
+          diagnoses: Array.isArray(plan.diagnoses) ? plan.diagnoses : [],
+          goals: Array.isArray(plan.goals) ? plan.goals : [],
+          homework: plan.homework || { title: "", instructions: "" },
+          next_session_brief: plan.next_session_brief || "",
+          cadence_note: plan.cadence_note || ""
+        } : prev?.plan || null,
+        patterns: (typeof patterns === "string" && patterns.trim()) || prev?.patterns || "",
+        summaries: summaries.slice(0, MEMORY_STORED_CAP),
+        lastSessionId: entry?.sessionId || prev?.lastSessionId || null
+      };
+
+      state.clinicalMemory = memory;
+      const wroteRemote = await saveProfileDoc("clinical_memory", memory, "clinical_memory", false);
+      state.memoryHealth.lastSessionIdWritten = memory.lastSessionId || "";
+      state.memoryHealth.storedSummaryCount = memory.summaries.length;
+      if (!wroteRemote && !state.memoryHealth.fallbackReason) state.memoryHealth.fallbackReason = "Firestore write failed; local cache used.";
+      logTelemetry(`Private clinical memory write complete for ${memory.lastSessionId || "unknown session"} (${memory.summaries.length} stored, source: ${state.memoryHealth.writeSource || "local"}).`, "success");
+      return memory;
+    }
+
+    function buildClinicalMemoryBlock(memory) {
+      const summaries = Array.isArray(memory?.summaries) ? memory.summaries.slice(0, MEMORY_SUMMARY_LIMIT) : [];
+      const patterns = (memory?.patterns || "").trim();
+      if (!summaries.length && !memory?.plan && !patterns) return "";
+      const plan = memory?.plan || {};
+      const parts = ["LONGITUDINAL CLINICAL MEMORY (PRIVATE CONTINUITY NOTES — use these to keep care consistent across sessions; never tell the patient you cannot remember, never treat this as a first meeting, and never quote these notes verbatim):"];
+      if (patterns) parts.push(`LONGITUDINAL PATTERN (cumulative across sessions):\n${patterns}`);
+      if (plan.clinical_formulation) parts.push(`CURRENT CARE PLAN FORMULATION:\n${plan.clinical_formulation}`);
+      if (Array.isArray(plan.diagnoses) && plan.diagnoses.length) parts.push(`WORKING IMPRESSIONS:\n${plan.diagnoses.map((d) => `- ${d}`).join("\n")}`);
+      if (Array.isArray(plan.goals) && plan.goals.length) parts.push(`ACTIVE GOALS:\n${plan.goals.map((g) => `- ${g}`).join("\n")}`);
+      if (plan.next_session_brief) parts.push(`TODAY'S CLINICAL FOCUS:\n${plan.next_session_brief}`);
+      if (plan.homework?.title || plan.homework?.instructions) parts.push(`BETWEEN-SESSION PRACTICE ASSIGNED:\n${plan.homework?.title || ""} — ${plan.homework?.instructions || ""}`);
+      if (summaries.length) {
+        parts.push(`LAST ${summaries.length} SESSION SUMMARIES (newest first — read all before responding):\n${summaries.map((s, i) => `${i + 1}. ${s.dateLabel || formatDateTime(s.timestampMs)}${s.checkin ? ` | PHQ-4 ${s.checkin.phq4_total}/12, Coping ${s.checkin.coping_score}/10` : ""}\n${s.summary || ""}`).join("\n\n")}`);
+      }
+      return `\n\n${parts.join("\n\n")}`;
+    }
+
+    function showJoiningOverlay() {
+      state.joining = true;
+      const ov = $("joining-overlay");
+      if (!ov) return;
+      ov.classList.remove("hidden");
+      ov.setAttribute("aria-hidden", "false");
+      const steps = ["Connecting to your therapist…", "Reviewing your care plan…", "Bringing up your previous session notes…"];
+      let i = 0;
+      const label = $("joining-status-text");
+      if (label) label.textContent = steps[0];
+      clearInterval(showJoiningOverlay._timer);
+      showJoiningOverlay._timer = setInterval(() => {
+        i = Math.min(steps.length - 1, i + 1);
+        if (label) label.textContent = steps[i];
+      }, 420);
+    }
+
+    function hideJoiningOverlay() {
+      state.joining = false;
+      clearInterval(showJoiningOverlay._timer);
+      const ov = $("joining-overlay");
+      if (!ov) return;
+      ov.classList.add("hidden");
+      ov.setAttribute("aria-hidden", "true");
+    }
+
+    async function performTherapistHandshake() {
+      const startedAt = Date.now();
+      let resolved = false;
+      let fallbackReason = "";
+      try {
+        const memory = await Promise.race([
+          loadClinicalMemory(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 9000))
+        ]);
+        if (memory) {
+          state.clinicalMemory = memory;
+          resolved = true;
+        } else fallbackReason = "Remote clinical memory timed out after 9s.";
+        const count = memory?.summaries?.length || 0;
+        logTelemetry(`Therapist ↔ Care Plan handshake complete: care plan + ${Math.min(MEMORY_SUMMARY_LIMIT, count)} of ${count} prior session summaries loaded.`, count ? "success" : "info");
+      } catch (err) {
+        fallbackReason = err.message || "Handshake error";
+        logTelemetry(`Therapist handshake fallback (${fallbackReason}); continuing with chart and care plan only.`, "error");
+      } finally {
+        state.memoryHealth.lastHandshakeAtMs = Date.now();
+        state.memoryHealth.handshakeResult = resolved ? "success" : "fallback";
+        if (fallbackReason) state.memoryHealth.fallbackReason = fallbackReason;
+        state.continuityReady = resolved;
+        const remaining = 1200 - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
+        hideJoiningOverlay();
+        renderChatMessages();
+        renderSettingsDiagnosticsSection();
+      }
+
+      if (!resolved) {
+        // Background refresh: never interrupts the session, just tops up continuity when the network recovers.
+        setTimeout(async () => {
+          try {
+            const refreshed = await loadClinicalMemory();
+            if (refreshed) {
+              state.clinicalMemory = refreshed;
+              state.continuityReady = true;
+              state.memoryHealth.handshakeResult = "success (background refresh)";
+              state.memoryHealth.fallbackReason = "";
+              logTelemetry(`Background clinical memory refresh succeeded (${refreshed.summaries?.length || 0} summaries).`, "success");
+            }
+          } catch (err) {
+            state.memoryHealth.fallbackReason = `Background refresh failed: ${err.message}`;
+            logTelemetry(`Background clinical memory refresh failed: ${err.message}`, "error");
+          } finally {
+            state.memoryHealth.lastHandshakeAtMs = Date.now();
+            renderChatMessages();
+            renderSettingsDiagnosticsSection();
+          }
+        }, 1500);
+      }
+    }
+
+    // =========================================================================
     // 4. FIREBASE DATA, PROMPT LIBRARY & DRAFT STORAGE
     // =========================================================================
     const localKey = (name) => `mindful_${state.user?.uid || "anon"}_${name}`;
@@ -1962,10 +2272,43 @@ UPDATED_PROMPT:
     const clearLiveDraft = () => { try { localStorage.removeItem(localKey("live_draft")); } catch (_) {} };
 
     async function saveProfileDoc(docName, data, localFallbackName, merge = true) {
+      const trackMemory = docName === "clinical_memory";
+      const trackMemoryHealth = () => {
+        if (!trackMemory) return;
+        state.memoryHealth.lastWriteAtMs = Date.now();
+        if (data && typeof data === "object") {
+          state.memoryHealth.storedSummaryCount = Array.isArray(data.summaries) ? data.summaries.length : 0;
+          state.memoryHealth.lastSessionIdWritten = data.lastSessionId || state.memoryHealth.lastSessionIdWritten || "";
+        }
+      };
+
       try { localStorage.setItem(localKey(localFallbackName), JSON.stringify(data)); } catch (_) {}
-      if (!state.user) return;
-      try { await setDoc(doc(db, "users", state.user.uid, "profile", docName), data, merge ? { merge: true } : undefined); }
-      catch (err) { logTelemetry(`Firestore write (${docName}) fallback to local: ${err.message}`, "error"); }
+      if (!state.user) {
+        if (trackMemory) {
+          trackMemoryHealth();
+          state.memoryHealth.writeSource = "local fallback";
+          state.memoryHealth.fallbackReason = "No authenticated user; wrote local cache only.";
+        }
+        return false;
+      }
+      try {
+        await setDoc(doc(db, "users", state.user.uid, "profile", docName), data, merge ? { merge: true } : undefined);
+        if (trackMemory) {
+          trackMemoryHealth();
+          state.memoryHealth.writeSource = "firestore";
+          state.memoryHealth.fallbackReason = "";
+        }
+        return true;
+      }
+      catch (err) {
+        logTelemetry(`Firestore write (${docName}) fallback to local: ${err.message}`, "error");
+        if (trackMemory) {
+          trackMemoryHealth();
+          state.memoryHealth.writeSource = "local fallback";
+          state.memoryHealth.fallbackReason = err.message || "Firestore write failed";
+        }
+        return false;
+      }
     }
 
     async function loadDocWithFallback(docName, localFallbackName) {
@@ -1983,7 +2326,7 @@ UPDATED_PROMPT:
     }
 
     async function saveSessionRecord(record) {
-      record.id = record.id || `sess_${record.timestampMs}`;
+      record.id = (record.id && String(record.id).trim()) || `sess_${record.timestampMs}`;
       const idx = state.sessionsHistory.findIndex((s) => s.id === record.id);
       if (idx >= 0) state.sessionsHistory[idx] = record; else state.sessionsHistory.unshift(record);
       try { localStorage.setItem(localKey("sessions"), JSON.stringify(state.sessionsHistory)); } catch (_) {}
@@ -2019,6 +2362,7 @@ UPDATED_PROMPT:
         } catch (_) {}
       }
 
+      logTelemetry("Prompt library note: the Engine 3 default now emits LONGITUDINAL_PATTERN — refresh backend/Promptlibrary (Prompt Library → Save Prompts, or Reset Defaults) for the new section to take effect.");
       state.promptLibrary = merged;
       state.promptLibrarySource = loadedCentral ? "backend/Promptlibrary" : "defaults (seeded)";
       if (missing && state.user) {
@@ -2076,13 +2420,14 @@ UPDATED_PROMPT:
     }
 
     async function loadUserData() {
-      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData] = await Promise.all([
+      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData, clinicalMemoryData] = await Promise.all([
         loadDocWithFallback("account", "profile"),
         loadDocWithFallback("chart", "chart"),
         loadDocWithFallback("care_plan", "careplan"),
         loadDocWithFallback("schedule", "schedule"),
         loadDocWithFallback("qa_logs", "qa_logs"),
-        loadDocWithFallback("prescriptions", "prescriptions")
+        loadDocWithFallback("prescriptions", "prescriptions"),
+        loadDocWithFallback("clinical_memory", "clinical_memory")
       ]);
 
       const resolvedMemberId = accountData?.memberId || generateMemberId(state.user.uid);
@@ -2102,6 +2447,7 @@ UPDATED_PROMPT:
 
       state.chart = normalizeChartData(chartData);
       state.carePlan = normalizeCarePlanData(carePlanData);
+      state.clinicalMemory = normalizeClinicalMemory(clinicalMemoryData);
       state.qaLogs = Array.isArray(qaLogsData?.entries) ? qaLogsData.entries : [];
       state.prescriptions = Array.isArray(rxData?.prescriptions) ? rxData.prescriptions : [];
       state.rxLogs = Array.isArray(rxData?.logs) ? rxData.logs : [];
@@ -2258,11 +2604,14 @@ UPDATED_PROMPT:
           ? `SESSION PACING (WIND-DOWN PHASE): Elapsed ${elapsedMin} of ${targetMin} minutes (${remainingMin} minutes remaining). Begin tapering down—avoid opening brand-new deep topics. Start consolidating takeaways and preparing a natural wrap-up by minute ${targetMin}.`
           : `SESSION PACING (ACTIVE EXPLORATION PHASE): Elapsed ${elapsedMin} of ${targetMin} minutes (${remainingMin} minutes remaining). HARD RULE: Do NOT wrap up, do NOT say "we're halfway" or "near the end", and do NOT give closing homework summaries yet. Stay present and keep exploring.`;
 
-      const carePlanBrief = state.carePlan?.next_session_brief
-        ? `\nCLINICAL SESSION BRIEF:\n${state.carePlan.next_session_brief}\n\nACTIVE BETWEEN-SESSION PRACTICE:\n${state.carePlan.homework?.title || ""} — ${state.carePlan.homework?.instructions || ""}`
-        : "\nCLINICAL SESSION BRIEF: Initial CBT session. Build warmth and rapport, understand the presenting concern, and gently introduce cognitive-behavioral connections (situation → automatic thought → emotion → behavior).";
+      const memoryBlock = buildClinicalMemoryBlock(state.clinicalMemory);
+      const carePlanBrief = state.clinicalMemory?.summaries?.length
+        ? ""
+        : state.carePlan?.next_session_brief
+          ? `\nCLINICAL SESSION BRIEF:\n${state.carePlan.next_session_brief}\n\nACTIVE BETWEEN-SESSION PRACTICE:\n${state.carePlan.homework?.title || ""} — ${state.carePlan.homework?.instructions || ""}`
+          : "\nCLINICAL SESSION BRIEF: Initial CBT session. Build warmth and rapport, understand the presenting concern, and gently introduce cognitive-behavioral connections (situation → automatic thought → emotion → behavior).";
 
-      return `${getEnginePrompt("Engine 1")}\n\nPATIENT CHART CONTEXT:\n${buildPatientChartContext()}\n${carePlanBrief}\n\n${pacingDirective}`;
+      return `${getEnginePrompt("Engine 1")}\n\nPATIENT CHART CONTEXT:\n${buildPatientChartContext()}\n${carePlanBrief}${memoryBlock}\n\n${pacingDirective}`;
     }
 
     async function runSessionInterpreter(checkin, transcriptMessages = null) {
@@ -2310,7 +2659,7 @@ UPDATED_PROMPT:
       };
     }
 
-    async function runCarePlanSupervisor(latestInterpretation, checkin = null, excludeSessionId = null) {
+    async function runCarePlanSupervisor(latestInterpretation, checkin = null, excludeSessionId = null, sessionMeta = null) {
       const priorPlanText = state.carePlan ? `Formulation: ${state.carePlan.clinical_formulation}\nDiagnoses: ${(state.carePlan.diagnoses || []).join("; ")}\nGoals: ${(state.carePlan.goals || []).join("; ")}` : "None (initial Care Plan).";
       const pastSummaries = state.sessionsHistory.filter((s) => !excludeSessionId || s.id !== excludeSessionId).map((s) => `[${s.dateLabel}] ${s.interpretation?.session_summary || ""}`).join("\n");
 
@@ -2325,6 +2674,8 @@ UPDATED_PROMPT:
       });
 
       const sec = parsePlainTextSections(raw, [
+        { key: "SESSION_SUMMARY", aliases: ["SESSION SUMMARY", "CONTINUITY SUMMARY"] },
+        { key: "LONGITUDINAL_PATTERN", aliases: ["LONGITUDINAL PATTERNS", "PATTERN", "RECURRING PATTERNS"] },
         { key: "FORMULATION", aliases: ["CLINICAL FORMULATION", "CONCEPTUALIZATION"] },
         { key: "DIAGNOSES", aliases: ["WORKING DIAGNOSES", "WORKING DIAGNOSTIC HYPOTHESES", "DIAGNOSTIC HYPOTHESES", "IMPRESSIONS"] },
         { key: "GOALS", aliases: ["TREATMENT GOALS", "CBT GOALS"] },
@@ -2349,6 +2700,22 @@ UPDATED_PROMPT:
       };
       state.carePlan = updatedPlan;
       await saveProfileDoc("care_plan", updatedPlan, "careplan");
+
+      const continuitySummary = (sec.SESSION_SUMMARY || "").trim()
+        || `${latestInterpretation.session_summary || "CBT session completed."}\nSubjective: ${latestInterpretation.soap?.subjective || ""}\nAssessment: ${latestInterpretation.soap?.assessment || ""}\nPlan: ${latestInterpretation.soap?.plan || ""}`;
+      const meta = sessionMeta && typeof sessionMeta === "object" ? sessionMeta : {};
+      const entrySessionId = meta.id || excludeSessionId || `sess_${Date.now()}`;
+      const entryTimestampMs = parseTimestampMs(meta.timestampMs) || Date.now();
+      const entryCheckin = meta.checkin || checkin || null;
+      await updateClinicalMemory({
+        sessionId: entrySessionId,
+        timestampMs: entryTimestampMs,
+        dateLabel: meta.dateLabel || new Date(entryTimestampMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }),
+        checkin: entryCheckin ? { phq4_total: entryCheckin.phq4_total, anxiety_score: entryCheckin.anxiety_score, depression_score: entryCheckin.depression_score, coping_score: entryCheckin.coping_score } : null,
+        summary: continuitySummary,
+        planBrief: updatedPlan.next_session_brief || ""
+      }, updatedPlan, excludeSessionId, (sec.LONGITUDINAL_PATTERN || "").trim());
+      logTelemetry(`Private clinical memory updated for ${entrySessionId} (summary + patterns + care plan) — continuity ready for the next session.`, "success");
 
       const rxLine = (sec.PRESCRIPTION_RX || "").trim();
       if (rxLine && !/^none\.?$/i.test(rxLine) && rxLine.includes("|")) {
@@ -2392,7 +2759,7 @@ UPDATED_PROMPT:
       } catch (err) { logTelemetry(`Engine 5 unavailable (${err.message}) — keeping safe existing cadence.`, "error"); }
     }
 
-    async function runQualityAssuranceAudit({ transcriptMessages, interpretation, carePlan }) {
+    async function runQualityAssuranceAudit({ transcriptMessages, interpretation, carePlan, sessionId = null }) {
       if (!state.engines.qa?.loaded || !Array.isArray(transcriptMessages) || transcriptMessages.length < 2) return null;
       const transcript = transcriptMessages.map((m) => `${m.role === "user" ? "PATIENT" : "THERAPIST"}: ${m.content}`).join("\n\n");
       const currentPromptsBlock = ["Engine 1", "Engine 2", "Engine 3", "Engine 5"].map((slot) => `=== ${slot} CURRENT PROMPT ===\n${getEnginePrompt(slot)}`).join("\n\n");
@@ -2426,7 +2793,7 @@ UPDATED_PROMPT:
         } else {
           logTelemetry(`Engine 6 audit complete — no prompt change applied (${targetEngine}).`, "success");
         }
-        const entry = { timestampMs: Date.now(), targetEngine: applied ? targetEngine : "NONE", auditSummary: sec.AUDIT_SUMMARY || sec._raw, changeRationale: sec.CHANGE_RATIONALE || "" };
+        const entry = { sessionId: sessionId || null, timestampMs: Date.now(), targetEngine: applied ? targetEngine : "NONE", auditSummary: sec.AUDIT_SUMMARY || sec._raw, changeRationale: sec.CHANGE_RATIONALE || "" };
         state.qaLogs.unshift(entry);
         await saveProfileDoc("qa_logs", { entries: state.qaLogs }, "qa_logs");
         renderSettingsDiagnosticsSection();
@@ -2452,20 +2819,39 @@ UPDATED_PROMPT:
       return state.schedule.appointments.find((a) => a.status === "in_progress" || (a.status === "scheduled" && a.scheduledStartMs && now >= a.scheduledStartMs - 10 * 60000 && now <= a.scheduledStartMs + 15 * 60000)) || null;
     }
 
-    function enterSessionRoom(appt) {
+    async function enterSessionRoom(appt) {
       const switching = state.activeAppointmentId !== appt.id;
       if (!appt.startedAtMs) { appt.startedAtMs = Date.now(); appt.status = "in_progress"; saveProfileDoc("schedule", state.schedule, "schedule"); }
       state.activeAppointmentId = appt.id;
       const draft = loadLiveDraft(appt.id);
+      const isFollowUp = state.sessionsHistory.length > 0 || Boolean(state.clinicalMemory?.summaries?.length);
+
+      // Seed continuity synchronously from the local cache so the therapist is never blank on a slow network.
+      state.continuityReady = false;
+      if (isFollowUp) {
+        const cached = readCachedClinicalMemory();
+        if (cached) state.clinicalMemory = cached;
+      }
+
       if (draft?.length) state.messages = draft;
       else if (switching || !state.messages.length) {
         const firstName = (state.userProfile.name || "").split(" ")[0];
-        state.messages = [{ role: "assistant", content: `Hi${firstName ? " " + firstName : ""}, welcome. I'm glad you're here today. Whenever you're ready, what's been on your mind since we last checked in?`, timestamp: Date.now() }];
+        const openingLine = !isFollowUp
+          ? `Hi${firstName ? " " + firstName : ""}, welcome. I'm glad you're here today. Whenever you're ready, what's been on your mind since we last checked in?`
+          : state.continuityReady
+            ? `Hi${firstName ? " " + firstName : ""}, welcome back. I've reviewed where we left off and our plan for today. What's been happening since our last session?`
+            : `Hi${firstName ? " " + firstName : ""}, welcome back. Let's pick up where we left off—what's been happening since we last met?`;
+        state.messages = [{ role: "assistant", content: openingLine, timestamp: Date.now() }];
         saveLiveDraft();
       }
       renderSessionView();
       renderChatMessages();
       startSessionTimer();
+
+      if (isFollowUp) {
+        showJoiningOverlay();
+        await performTherapistHandshake();
+      }
     }
 
     function startSessionTimer() {
@@ -2970,7 +3356,7 @@ UPDATED_PROMPT:
       if (!on) return;
 
       if ($("prompt-library-status")) {
-        $("prompt-library-status").textContent = `Source: ${state.promptLibrarySource}. Engine 6 updates prompts automatically after completed sessions.`;
+        $("prompt-library-status").textContent = `Source: ${state.promptLibrarySource}. Engine 6 updates prompts automatically after completed sessions. Note: the Engine 3 default now emits a LONGITUDINAL_PATTERN section — refresh backend/Promptlibrary (Save Prompts, or Reset Defaults) so already-seeded prompts pick it up.`;
       }
 
       $("settings-engine-cards").innerHTML = Object.values(state.engines).map((eng) => `
@@ -3341,6 +3727,7 @@ UPDATED_PROMPT:
     async function handleSendChat(e) {
       e.preventDefault();
       if (state.busy.chat) return;
+      if (state.joining) return showToast("Still preparing your room—one moment.");
       const text = $("chat-input").value.trim(), imageDataUrl = state.pendingChatImageDataUrl;
       if (!text && !imageDataUrl) return;
       checkCrisisGuardrail(text);
@@ -3424,13 +3811,19 @@ UPDATED_PROMPT:
       $("saving-modal").classList.remove("hidden");
 
       try {
+        // One canonical session id, reused for the session record, care plan, clinical memory and QA audit.
+        const sessionTimestampMs = Date.now();
+        const sessionId = `sess_${sessionTimestampMs}`;
+        const sessionDateLabel = new Date(sessionTimestampMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+        const sessionMeta = { id: sessionId, timestampMs: sessionTimestampMs, dateLabel: sessionDateLabel, checkin: checkinPayload };
+
         setSaveProgress(18, "Reviewing today's session…", "Preparing your structured clinical SOAP note…");
         const interpretation = await runSessionInterpreter(checkinPayload);
         setSaveProgress(48, "Updating your care plan…", "Integrating today's session with your long-term progress…");
-        const updatedPlan = await runCarePlanSupervisor(interpretation, checkinPayload);
+        const updatedPlan = await runCarePlanSupervisor(interpretation, checkinPayload, null, sessionMeta);
 
         const savedTranscript = state.messages.map((m) => ({ role: m.role, content: m.content || (m.imageDataUrl ? "[Attached image]" : ""), timestamp: m.timestamp }));
-        await saveSessionRecord({ timestampMs: Date.now(), dateLabel: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }), transcript: savedTranscript, checkin: checkinPayload, interpretation });
+        await saveSessionRecord({ id: sessionId, timestampMs: sessionTimestampMs, dateLabel: sessionDateLabel, transcript: savedTranscript, checkin: checkinPayload, interpretation });
 
         const appt = getActiveAppointment();
         if (appt) { appt.status = "completed"; appt.endedAtMs = Date.now(); await saveProfileDoc("schedule", state.schedule, "schedule"); }
@@ -3442,7 +3835,7 @@ UPDATED_PROMPT:
         setSaveProgress(72, "Updating appointment schedule…", "Confirming your recommended session cadence…");
         await runCadencePlanner(updatedPlan);
         setSaveProgress(88, "Finalizing clinical record…", "Completing post-session quality review…");
-        await runQualityAssuranceAudit({ transcriptMessages: savedTranscript, interpretation, carePlan: updatedPlan });
+        await runQualityAssuranceAudit({ transcriptMessages: savedTranscript, interpretation, carePlan: updatedPlan, sessionId });
 
         setSaveProgress(100, "Session Saved", "Your clinical notes, check-in scores, and care plan are up to date.");
         state.lastSaveSucceeded = true;
@@ -3468,8 +3861,13 @@ UPDATED_PROMPT:
         target.interpretation = await runSessionInterpreter(target.checkin || null, target.transcript);
         await saveSessionRecord(target);
         if (isLatest) {
-          const updatedPlan = await runCarePlanSupervisor(target.interpretation, null, target.id);
-          await runQualityAssuranceAudit({ transcriptMessages: target.transcript, interpretation: target.interpretation, carePlan: updatedPlan });
+          const updatedPlan = await runCarePlanSupervisor(target.interpretation, target.checkin || null, target.id, {
+            id: target.id,
+            timestampMs: target.timestampMs,
+            dateLabel: target.dateLabel,
+            checkin: target.checkin || null
+          });
+          await runQualityAssuranceAudit({ transcriptMessages: target.transcript, interpretation: target.interpretation, carePlan: updatedPlan, sessionId: target.id });
           showToast("Latest session reanalyzed, Care Plan updated & QA review completed.");
         } else showToast("Historical SOAP note refreshed (active Care Plan preserved).");
         renderHistory(); renderCarePlan(); renderMyChart();
@@ -3791,7 +4189,7 @@ SUMMARY:
     const handleSignOut = async () => {
       clearLiveDraft();
       resetInMemoryUserState();
-      ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal"].forEach((id) => $(id)?.classList.add("hidden"));
+      ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"].forEach((id) => $(id)?.classList.add("hidden"));
       $("auth-form").reset();
       $("auth-error").classList.add("hidden");
       await signOut(auth);
@@ -4026,7 +4424,7 @@ SUMMARY:
       state.user = user;
       if (!user) {
         resetInMemoryUserState();
-        ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal"].forEach((id) => $(id)?.classList.add("hidden"));
+        ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"].forEach((id) => $(id)?.classList.add("hidden"));
         $("app-shell").classList.add("hidden");
         $("intake-gate").classList.add("hidden");
         $("auth-gate").classList.remove("hidden");
