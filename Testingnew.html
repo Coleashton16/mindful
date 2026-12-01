@@ -313,22 +313,44 @@
       appearance: none;
     }
 
-    /* Buttons */
-    .m-btn-primary {
+    /* Buttons — shared geometry/typography grouped first (equal specificity, must stay first) */
+    .m-btn-primary,
+    .m-btn-secondary,
+    .m-btn-amber {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
       min-height: 42px;
-      padding: 0.55rem 1.1rem;
       border-radius: 0.75rem;
-      background-color: #3D6652;
-      color: #FFFFFF;
       font-size: 0.8125rem;
       font-weight: 500;
-      transition: background-color 0.15s ease, transform 0.1s ease;
       cursor: pointer;
     }
+
+    .m-btn-primary {
+      padding: 0.55rem 1.1rem;
+      background-color: #3D6652;
+      color: #FFFFFF;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .m-btn-secondary {
+      padding: 0.55rem 1rem;
+      background-color: #FFFFFF;
+      border: 1px solid #E6E3DC;
+      color: #1F2421;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .m-btn-amber {
+      padding: 0.55rem 1rem;
+      background-color: #FDF6E9;
+      border: 1px solid #F0D9B1;
+      color: #8A5A12;
+      transition: opacity 0.15s ease;
+    }
+
     .m-btn-primary:hover:not(:disabled) {
       background-color: #2F5141;
     }
@@ -336,43 +358,9 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
-
-    .m-btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      min-height: 42px;
-      padding: 0.55rem 1rem;
-      border-radius: 0.75rem;
-      background-color: #FFFFFF;
-      border: 1px solid #E6E3DC;
-      color: #1F2421;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-      cursor: pointer;
-    }
     .m-btn-secondary:hover:not(:disabled) {
       background-color: #F2F0EB;
       border-color: #D5D0C5;
-    }
-
-    .m-btn-amber {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      min-height: 42px;
-      padding: 0.55rem 1rem;
-      border-radius: 0.75rem;
-      background-color: #FDF6E9;
-      border: 1px solid #F0D9B1;
-      color: #8A5A12;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      transition: opacity 0.15s ease;
-      cursor: pointer;
     }
     .m-btn-amber:hover {
       opacity: 0.88;
@@ -1733,6 +1721,8 @@ UPDATED_PROMPT:
     // =========================================================================
     // 3. HELPERS, MEMBERSHIP ID GENERATOR & NORMALIZERS
     // =========================================================================
+    // Single source of truth for the modals hidden on sign-out / auth-session clear.
+    const MODALS_TO_HIDE_ON_SIGNOUT = ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"];
     const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const formatClinicalMarkdown = (t) => escapeHtml(t || "")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
@@ -2527,10 +2517,14 @@ UPDATED_PROMPT:
       throw lastErr || new Error("Request failed.");
     }
 
+    function formatMedicationLine(m) {
+      return `- [${m.status || "Active"}] ${m.name} ${m.dosage || ""} (${m.timing || "timing unspecified"})`;
+    }
+
     function buildPatientChartContext() {
       const parts = [`Name: ${state.userProfile.name || "Unknown"} | Gender: ${state.userProfile.gender || "Unspecified"}`];
       if (state.chart?.medical_history?.length) parts.push("Medical & Psychiatric History (Permanent Chart):\n" + state.chart.medical_history.map((m) => `- ${m.condition} (${m.status || "Status unspecified"})${m.notes ? ": " + m.notes : ""}`).join("\n"));
-      if (state.chart?.medications?.length) parts.push("Medications & Supplements History:\n" + state.chart.medications.map((m) => `- [${m.status || "Active"}] ${m.name} ${m.dosage || ""} (${m.timing || "timing unspecified"})`).join("\n"));
+      if (state.chart?.medications?.length) parts.push("Medications & Supplements History:\n" + state.chart.medications.map((m) => formatMedicationLine(m)).join("\n"));
       if (state.chart?.labs_and_baselines) parts.push("Recent Labs & Physiological Baselines:\n" + state.chart.labs_and_baselines);
       if (state.chart?.summary) parts.push("Intake Summary:\n" + state.chart.summary);
       if (state.prescriptions?.length) {
@@ -2568,9 +2562,7 @@ UPDATED_PROMPT:
       if (!state.prescriptionTestMode) {
         await saveProfileDoc("prescriptions", { prescriptions: state.prescriptions, logs: state.rxLogs }, "prescriptions", false);
       }
-      renderSessionView();
-      renderCarePlan();
-      renderMyChart();
+      renderClinicalViews();
       return rxRecord;
     }
 
@@ -3038,6 +3030,12 @@ UPDATED_PROMPT:
       }
     }
 
+    function renderClinicalViews() {
+      renderSessionView();
+      renderCarePlan();
+      renderMyChart();
+    }
+
     function renderSessionView() {
       const inRoom = Boolean(getActiveAppointment());
       $("session-waiting-room").classList.toggle("hidden", inRoom);
@@ -3426,9 +3424,7 @@ UPDATED_PROMPT:
       localStorage.setItem("mindful_all_diag", "1");
       applyDiagnosticsVisibility();
       await populateAllTestPrescriptions();
-      renderSessionView();
-      renderCarePlan();
-      renderMyChart();
+      renderClinicalViews();
       showToast("All diagnostics & therapist overrides enabled. All CBT protocols unlocked for testing.");
     }
 
@@ -3521,9 +3517,7 @@ UPDATED_PROMPT:
           if (!state.prescriptionTestMode) {
             await saveProfileDoc("prescriptions", { prescriptions: state.prescriptions, logs: state.rxLogs }, "prescriptions", false);
           }
-          renderSessionView();
-          renderCarePlan();
-          renderMyChart();
+          renderClinicalViews();
           showToast("Protocol marked completed and archived in My Chart.");
         };
       });
@@ -3541,9 +3535,7 @@ UPDATED_PROMPT:
         completionCount: 0
       };
       state.prescriptions.unshift(rx);
-      renderSessionView();
-      renderCarePlan();
-      renderMyChart();
+      renderClinicalViews();
       showToast("Test prescription added (in-memory only while diagnostics is on).");
     }
 
@@ -3727,9 +3719,7 @@ UPDATED_PROMPT:
         await saveProfileDoc("prescriptions", { prescriptions: state.prescriptions, logs: state.rxLogs }, "prescriptions", false);
       }
       closePrescriptionModal();
-      renderSessionView();
-      renderCarePlan();
-      renderMyChart();
+      renderClinicalViews();
       showToast("Entry saved permanently to your clinical chart.");
     }
 
@@ -4093,7 +4083,7 @@ SUMMARY:
 
       addHeader("Current Medications & Supplements");
       const meds = state.chart?.medications || [];
-      if (meds.length) meds.forEach((m) => addBody(`- [${m.status || "Active"}] ${m.name} ${m.dosage || ""} (${m.timing || "timing unspecified"})`));
+      if (meds.length) meds.forEach((m) => addBody(formatMedicationLine(m)));
       else addBody("No medications listed.");
 
       if (state.prescriptions?.length || state.rxLogs?.length) {
@@ -4201,7 +4191,7 @@ SUMMARY:
     const handleSignOut = async () => {
       clearLiveDraft();
       resetInMemoryUserState();
-      ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"].forEach((id) => $(id)?.classList.add("hidden"));
+      MODALS_TO_HIDE_ON_SIGNOUT.forEach((id) => $(id)?.classList.add("hidden"));
       $("auth-form").reset();
       $("auth-error").classList.add("hidden");
       await signOut(auth);
@@ -4377,9 +4367,7 @@ SUMMARY:
       localStorage.setItem("mindful_diagnostics", state.diagnosticsEnabled ? "1" : "0");
       localStorage.setItem("mindful_all_diag", state.allDiagnosticsUnlocked ? "1" : "0");
       applyDiagnosticsVisibility();
-      renderSessionView();
-      renderCarePlan();
-      renderMyChart();
+      renderClinicalViews();
     };
 
     $("diag-override-session-btn").onclick = launchOverrideTherapySession;
@@ -4459,13 +4447,24 @@ SUMMARY:
     // Resolve published time for DISPLAY ONLY (number | {toMillis()} | {seconds*1000}).
     // Never used for the newer/older decision.
     function resolvePublishedMs(data) {
-      const raw = data?.publishedAtMs || data?.publishedAt;
-      if (!raw) return 0;
-      if (typeof raw === "number") return raw;
-      if (typeof raw?.toMillis === "function") return raw.toMillis();
-      if (typeof raw?.seconds === "number") return raw.seconds * 1000;
-      const p = Date.parse(String(raw));
-      return Number.isNaN(p) ? 0 : p;
+      return parseTimestampMs(data?.publishedAtMs || data?.publishedAt);
+    }
+
+    // Version-scoped dismissal key. localKey() is called at call time (never at module scope)
+    // because initAppUpdateNotifier() runs before onAuthStateChanged assigns state.user.
+    function appUpdateDismissalKey() {
+      return localKey("update_dismissed");
+    }
+
+    // Most recent app_config/update payload, retained so the dismiss handler can persist it.
+    let lastAppUpdateData = null;
+
+    // Persist the dismissed version + published timestamp (never a bare boolean, which would
+    // suppress every future release). Storage failures still hide the banner for this page view.
+    function dismissAppUpdateBanner(data) {
+      const composite = `${data?.version ?? ""}|${resolvePublishedMs(data)}`;
+      try { localStorage.setItem(appUpdateDismissalKey(), composite); } catch (_) {}
+      hideAppUpdateBanner();
     }
 
     function hideAppUpdateBanner() {
@@ -4480,6 +4479,15 @@ SUMMARY:
       if (!data || !data.available) return hideAppUpdateBanner();
       // Informational only: prompt only when the published version is newer than this build.
       if (!isNewerVersion(data.version, CURRENT_VERSION)) return hideAppUpdateBanner();
+
+      // Single choke point for all delivery routes (live snapshot, getDoc fallback, not-found):
+      // suppress a version+timestamp the user already dismissed, even if onSnapshot re-fires
+      // for a same-version edit (e.g. an admin correcting notes). 0 degrades to version-only.
+      try {
+        if (localStorage.getItem(appUpdateDismissalKey()) === `${data.version ?? ""}|${resolvePublishedMs(data)}`) {
+          return hideAppUpdateBanner();
+        }
+      } catch (_) {}
 
       const versionEl = $("app-update-version");
       const notesEl = $("app-update-notes");
@@ -4496,17 +4504,23 @@ SUMMARY:
 
     function initAppUpdateNotifier() {
       const dismissBtn = $("app-update-dismiss");
-      if (dismissBtn) dismissBtn.onclick = hideAppUpdateBanner;
+      if (dismissBtn) dismissBtn.onclick = () => {
+        if (lastAppUpdateData) dismissAppUpdateBanner(lastAppUpdateData);
+        else hideAppUpdateBanner();
+      };
       try {
         // Primary path: live subscription so a publish AND a withdraw reach open clients without a reload.
         onSnapshot(doc(db, "app_config", "update"), (snap) => {
-          if (!snap.exists()) return hideAppUpdateBanner();
-          maybeShowAppUpdateBanner(snap.data() || {});
+          if (!snap.exists()) { lastAppUpdateData = null; return hideAppUpdateBanner(); }
+          lastAppUpdateData = snap.data() || {};
+          maybeShowAppUpdateBanner(lastAppUpdateData);
         }, (err) => {
           logTelemetry(`App update notifier subscription error: ${err.message}`, "error");
           // Fallback only: one-time read so a transient subscription failure can still surface an update.
           getDoc(doc(db, "app_config", "update"))
-            .then((snap) => { if (snap.exists()) maybeShowAppUpdateBanner(snap.data() || {}); })
+            .then((snap) => {
+              if (snap.exists()) { lastAppUpdateData = snap.data() || {}; maybeShowAppUpdateBanner(lastAppUpdateData); }
+            })
             .catch(() => {});
         });
       } catch (err) {
@@ -4520,7 +4534,7 @@ SUMMARY:
       state.user = user;
       if (!user) {
         resetInMemoryUserState();
-        ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"].forEach((id) => $(id)?.classList.add("hidden"));
+        MODALS_TO_HIDE_ON_SIGNOUT.forEach((id) => $(id)?.classList.add("hidden"));
         $("app-shell").classList.add("hidden");
         $("intake-gate").classList.add("hidden");
         $("auth-gate").classList.remove("hidden");
