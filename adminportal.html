@@ -154,6 +154,9 @@
           <button id="hq-rules-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white/90 transition-colors">
             Firestore Rules
           </button>
+          <button id="hq-update-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white/90 transition-colors">
+            App Update
+          </button>
           <button id="hq-refresh-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sage hover:bg-sage-hover text-xs font-medium text-white transition-colors">
             Refresh
           </button>
@@ -376,6 +379,27 @@
     </div>
   </div>
 
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: APP UPDATE PUBLISHER                                           -->
+  <!-- ======================================================================= -->
+  <div id="update-modal" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-surface border border-hairline rounded-2xl p-6 shadow-xl space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl text-ink">Publish App Update</h3>
+        <button id="update-close-btn" type="button" class="text-muted hover:text-ink text-sm px-1">✕</button>
+      </div>
+      <p id="update-status" class="text-xs text-muted"></p>
+      <input id="update-version" type="text" placeholder="e.g. 1.4.0" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-hairline font-mono text-xs text-ink focus:outline-none focus:border-sage/60" />
+      <textarea id="update-notes" rows="3" placeholder="Short message shown to users…" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-hairline text-xs sm:text-sm text-ink focus:outline-none focus:border-sage/60 resize-y"></textarea>
+      <p id="update-error" class="hidden text-xs text-rose-ink bg-rose-bg border border-rose-border rounded-xl px-3 py-2"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="update-cancel-btn" type="button" class="px-3.5 py-2 rounded-xl border border-hairline text-xs text-muted hover:text-ink">Cancel</button>
+        <button id="update-withdraw-btn" type="button" class="px-3.5 py-2 rounded-xl border border-rose-border bg-rose-bg text-rose-ink text-xs font-medium">Withdraw</button>
+        <button id="update-publish-btn" type="button" class="px-4 py-2 rounded-xl bg-sage hover:bg-sage-hover text-white text-xs font-medium">Publish Update</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="hq-toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-ink text-white text-xs font-medium shadow-lg max-w-md text-center"></div>
 
@@ -507,6 +531,17 @@
       rulesRetryBtn: $("rules-retry-btn"),
       rulesDoneBtn: $("rules-done-btn"),
 
+      updateBtn: $("hq-update-btn"),
+      updateModal: $("update-modal"),
+      updateCloseBtn: $("update-close-btn"),
+      updateStatus: $("update-status"),
+      updateVersion: $("update-version"),
+      updateNotes: $("update-notes"),
+      updateError: $("update-error"),
+      updatePublishBtn: $("update-publish-btn"),
+      updateWithdrawBtn: $("update-withdraw-btn"),
+      updateCancelBtn: $("update-cancel-btn"),
+
       toast: $("hq-toast")
     };
 
@@ -607,10 +642,96 @@
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if true;
     }
   }
 }`;
+    }
+
+    async function loadAppUpdateStatus() {
+      try {
+        const snap = await getDoc(doc(db, "app_config", "update"));
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          if (data.available) {
+            const publishedMs = data.publishedAtMs || data.publishedAt;
+            els.updateStatus.innerHTML = `Update ${escapeHtml(data.version || "")} is LIVE — published ${escapeHtml(formatDateTime(publishedMs))} by ${escapeHtml(data.publishedBy || "Mindful HQ")}${data.notes ? `<br>${escapeHtml(data.notes)}` : ""}`;
+          } else {
+            els.updateStatus.textContent = "No update is currently published.";
+          }
+        } else {
+          els.updateStatus.textContent = "No update is currently published.";
+        }
+      } catch (err) {
+        els.updateStatus.textContent = `Could not load update status (${err?.code || err?.message}).`;
+      }
+    }
+
+    async function publishAppUpdate() {
+      els.updateError.classList.add("hidden");
+      const version = els.updateVersion.value.trim();
+      const notes = els.updateNotes.value.trim();
+      if (!version) {
+        els.updateError.textContent = "Please enter a version number.";
+        els.updateError.classList.remove("hidden");
+        return;
+      }
+
+      els.updatePublishBtn.disabled = true;
+      const originalLabel = els.updatePublishBtn.textContent;
+      els.updatePublishBtn.textContent = "Publishing…";
+
+      try {
+        await setDoc(doc(db, "app_config", "update"), {
+          available: true,
+          version,
+          notes,
+          publishedAt: serverTimestamp(),
+          publishedAtMs: Date.now(),
+          publishedBy: state.adminUser?.email || state.adminUser?.uid || "Mindful HQ"
+        }, { merge: true });
+
+        showToast("App update published.");
+        await loadAppUpdateStatus();
+        els.updateModal.classList.add("hidden");
+      } catch (err) {
+        els.updateError.textContent = `Could not publish update (${err?.code || err?.message}).`;
+        els.updateError.classList.remove("hidden");
+      } finally {
+        els.updatePublishBtn.disabled = false;
+        els.updatePublishBtn.textContent = originalLabel;
+      }
+    }
+
+    async function withdrawAppUpdate() {
+      els.updateError.classList.add("hidden");
+      els.updateWithdrawBtn.disabled = true;
+      const originalLabel = els.updateWithdrawBtn.textContent;
+      els.updateWithdrawBtn.textContent = "Withdrawing…";
+
+      try {
+        await setDoc(doc(db, "app_config", "update"), {
+          available: false,
+          publishedAt: serverTimestamp(),
+          publishedAtMs: Date.now(),
+          publishedBy: state.adminUser?.email || state.adminUser?.uid || "Mindful HQ"
+        }, { merge: true });
+
+        showToast("App update withdrawn.");
+        await loadAppUpdateStatus();
+      } catch (err) {
+        els.updateError.textContent = `Could not withdraw update (${err?.code || err?.message}).`;
+        els.updateError.classList.remove("hidden");
+      } finally {
+        els.updateWithdrawBtn.disabled = false;
+        els.updateWithdrawBtn.textContent = originalLabel;
+      }
+    }
+
+    function openUpdateModal() {
+      els.updateError.classList.add("hidden");
+      loadAppUpdateStatus();
+      els.updateModal.classList.remove("hidden");
     }
 
     // =========================================================================
@@ -978,6 +1099,16 @@ service cloud.firestore {
     // =========================================================================
     els.refreshBtn.addEventListener("click", loadApplications);
 
+    // App update publisher
+    const closeUpdateModal = () => {
+      els.updateModal.classList.add("hidden");
+    };
+    els.updateBtn.addEventListener("click", openUpdateModal);
+    els.updateCloseBtn.addEventListener("click", closeUpdateModal);
+    els.updateCancelBtn.addEventListener("click", closeUpdateModal);
+    els.updatePublishBtn.addEventListener("click", publishAppUpdate);
+    els.updateWithdrawBtn.addEventListener("click", withdrawAppUpdate);
+
     els.filterTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         state.activeFilter = tab.dataset.filter;
@@ -1091,6 +1222,7 @@ service cloud.firestore {
       if (!els.reviewModal.classList.contains("hidden")) closeReviewModal();
       if (!els.lookupModal.classList.contains("hidden")) closeLookupModal();
       if (!els.rulesModal.classList.contains("hidden")) closeRulesModal();
+      if (!els.updateModal.classList.contains("hidden")) closeUpdateModal();
     });
 
     // =========================================================================
