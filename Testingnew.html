@@ -469,21 +469,9 @@
       #mobile-tab-bar {
         padding-bottom: calc(0.375rem + env(safe-area-inset-bottom, 0px));
       }
-      html, body { height: 100%; }
-      #app-shell {
-        height: 100dvh;
-        min-height: 0;
-        overflow: hidden;
-      }
-      #app-shell > .flex-1 {
-        min-height: 0;
-      }
-      #app-shell main {
-        min-height: 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-      #view-session { min-height: 0; }
+      /* Non-chat pages use normal document scrolling — the header is not pinned. */
+      #app-shell > header { position: static; }
+      body.mindful-chat-locked #app-shell > header { position: sticky; top: 0; }
     }
     /* Chat session lock: header + composer stay pinned, only messages scroll (mobile keyboard safe) */
     body.mindful-chat-locked {
@@ -2096,6 +2084,8 @@ PATIENT_MESSAGE:
       clearInterval(state.timerInterval);
       clearInterval(state.waitingRoomInterval);
       clearInterval(state.pacerInterval);
+      document.body.classList.remove("mindful-chat-locked");
+      document.documentElement.style.removeProperty("--mindful-vh");
       Object.assign(state, {
         user: null,
         userProfile: { name: "", gender: "", photoDataUrl: "", memberId: "", memberSinceMs: 0 },
@@ -3946,10 +3936,11 @@ PATIENT_MESSAGE:
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const menu = $("breathing-sound-menu"); if (menu && !menu.classList.contains("hidden")) { setBreathingSoundMenuOpen(false); return; } if (!$("breathing-coach-overlay")?.classList.contains("hidden")) closeBreathingCoach(); } });
 
     const syncMindfulViewportHeight = () => {
+      if (!document.body.classList.contains("mindful-chat-locked")) return;
       const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
       if (h) document.documentElement.style.setProperty("--mindful-vh", `${h}px`);
       const box = $("chat-messages");
-      if (box && document.body.classList.contains("mindful-chat-locked")) box.scrollTop = box.scrollHeight;
+      if (box) box.scrollTop = box.scrollHeight;
     };
     const setChatSessionLocked = (locked) => {
       document.body.classList.toggle("mindful-chat-locked", Boolean(locked));
