@@ -4645,6 +4645,7 @@ PATIENT_MESSAGE:
     // =========================================================================
     async function handleSendChat(e) {
       e.preventDefault();
+      $("chat-input").focus({ preventScroll: true });
       if (state.busy.chat) return;
       if (state.joining) return showToast("Still preparing your room—one moment.");
       const text = $("chat-input").value.trim(), imageDataUrl = state.pendingChatImageDataUrl;
@@ -4653,6 +4654,7 @@ PATIENT_MESSAGE:
       state.messages.push({ role: "user", content: text || "[Attached image]", imageDataUrl, timestamp: Date.now() });
       $("chat-input").value = "";
       autoResizeTextarea($("chat-input"));
+      $("chat-input").focus({ preventScroll: true });
       state.pendingChatImageDataUrl = null;
       $("chat-image-preview").classList.add("hidden");
       saveLiveDraft();
@@ -4683,6 +4685,7 @@ PATIENT_MESSAGE:
         $("chat-send-btn").disabled = false;
         $("chat-send-btn").textContent = "Send";
         renderChatMessages();
+        $("chat-input").focus({ preventScroll: true });
       }
     }
 
@@ -5303,6 +5306,8 @@ SUMMARY:
 
     $("chat-form").onsubmit = handleSendChat;
     bindChatTextarea($("chat-input"), $("chat-form"));
+    $("chat-send-btn").addEventListener("mousedown", (e) => e.preventDefault());
+    $("chat-send-btn").addEventListener("touchstart", () => $("chat-input").focus({ preventScroll: true }), { passive: true });
     $("chat-image-input").onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
