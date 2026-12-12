@@ -250,6 +250,17 @@
       .joining-bar > span { left: 30%; }
     }
 
+    /* Session Processing Indicator (top icon spinner) */
+    .processing-spin {
+      animation: processing-spin 0.9s linear infinite;
+    }
+    @keyframes processing-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .processing-spin { animation: none; }
+    }
+
     /* Elevation & Surface Cards */
     .m-card {
       background: #FFFFFF;
@@ -794,8 +805,8 @@
                   <div id="dash-prescriptions-list" class="space-y-3"></div>
                 </div>
 
-                <!-- Clinical Formulation Snapshot -->
-                <div class="m-card p-5 sm:p-6 space-y-3">
+                <!-- Clinical Formulation Snapshot (hidden from dashboard — available in chart) -->
+                <div class="hidden m-card p-5 sm:p-6 space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Current Clinical Focus</span>
                     <button type="button" data-jump-tab="settings" class="text-xs font-medium text-sage hover:underline">Open Chart →</button>
@@ -933,6 +944,26 @@
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Your Appointments</h2>
                 <span class="text-[11px] text-muted">Chronological</span>
               </div>
+              <div class="px-5 sm:px-6 py-3 border-b border-hairline bg-paper/40">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Filter by status</div>
+                <div class="flex flex-wrap gap-2">
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-hairline bg-surface text-[11px] text-ink cursor-pointer">
+                    <input type="checkbox" class="appt-filter-checkbox accent-[#3D6652]" data-appt-status="scheduled" checked /> Scheduled
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-hairline bg-surface text-[11px] text-ink cursor-pointer">
+                    <input type="checkbox" class="appt-filter-checkbox accent-[#3D6652]" data-appt-status="in_progress" checked /> In Progress
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-hairline bg-surface text-[11px] text-ink cursor-pointer">
+                    <input type="checkbox" class="appt-filter-checkbox accent-[#3D6652]" data-appt-status="completed" checked /> Completed
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-hairline bg-surface text-[11px] text-ink cursor-pointer">
+                    <input type="checkbox" class="appt-filter-checkbox accent-[#3D6652]" data-appt-status="missed" checked /> Missed
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-hairline bg-surface text-[11px] text-ink cursor-pointer">
+                    <input type="checkbox" class="appt-filter-checkbox accent-[#3D6652]" data-appt-status="cancelled" checked /> Cancelled
+                  </label>
+                </div>
+              </div>
               <div id="appointments-list" class="divide-y divide-hairline"></div>
             </div>
           </div>
@@ -1015,11 +1046,11 @@
           <div>
             <div class="text-[11px] font-semibold uppercase tracking-wider text-sage">Clinical Psychiatry Review</div>
             <h1 class="font-serif text-2xl sm:text-3xl text-ink mt-0.5">MyRX</h1>
-            <p class="text-xs sm:text-sm text-muted mt-1">Over-the-counter items, supplements, and medications flagged to discuss with your physician or pharmacist.</p>
+            <p class="text-xs sm:text-sm text-muted mt-1">Specific medications, over-the-counter items, and supplements recommended for you — each with a dose and time of day — for your physician or pharmacist to confirm.</p>
           </div>
 
           <div class="m-card-soft p-3.5 text-[11px] text-muted leading-relaxed">
-            These are considerations to discuss with your prescriber, not instructions. Do not start, stop, or change any medication or supplement without your physician or pharmacist.
+            Each recommendation below includes a specific dose and time of day for your prescriber or pharmacist to confirm. Do not start, stop, or change any medication or supplement without them.
           </div>
 
           <div id="myrx-patient-message" class="hidden m-card-sage p-5 space-y-2"></div>
@@ -1217,6 +1248,25 @@
                       <button id="diag-settings-run-qa" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-hairline bg-paper text-ink hover:bg-stone transition-colors">Audit Latest Session</button>
                     </div>
                     <div id="settings-qa-log" class="p-4 space-y-2.5 text-xs text-muted bg-paper/40">No QA audits recorded yet.</div>
+                  </div>
+
+                  <div id="qa-support-card" class="m-card overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">QA Support Chat</h2>
+                        <p class="text-[11px] text-muted mt-0.5">Chat directly with Engine 6 · Quality Assurance about stored data, engines, and prompts.</p>
+                      </div>
+                      <button id="diag-settings-analyze-optimize" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-sage text-white hover:bg-sage-hover transition-colors">Analyze &amp; Optimize</button>
+                    </div>
+                    <div class="p-4 space-y-3">
+                      <div id="qa-analysis-results" class="hidden space-y-2"></div>
+                      <div id="qa-support-messages" class="max-h-72 overflow-y-auto space-y-3 p-1"></div>
+                      <form id="qa-support-form" class="flex items-end gap-2">
+                        <textarea id="qa-support-input" rows="1" placeholder="Ask the QA engine about any stored session, chart item, or engine…" class="flex-1 resize-none px-3.5 py-2 rounded-xl bg-paper border border-hairline text-sm focus:outline-none focus:border-sage/60 max-h-28 overflow-y-auto"></textarea>
+                        <button id="qa-support-send-btn" type="submit" class="m-btn-primary !min-h-[38px] text-xs shrink-0">Send</button>
+                      </form>
+                      <p class="text-[10px] text-muted leading-relaxed">Engine 6 sees a diagnostics summary of your stored sessions, chart, care plan, prescriptions, and engine status. Disable Engine 6 in the Engine Status cards above to stop it running — that setting persists even when diagnostics is off.</p>
+                    </div>
                   </div>
 
                   <div id="diag-resync-section" class="m-card overflow-hidden">
@@ -1451,6 +1501,18 @@
       <div class="joining-bar relative w-full h-1.5 rounded-full bg-stone overflow-hidden">
         <span></span>
       </div>
+    </div>
+  </div>
+
+  <!-- Session Processing Indicator (top icon spinner — replaces full-screen progress bar on session end) -->
+  <div id="session-processing-indicator" class="hidden fixed top-16 lg:top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none" role="status" aria-live="polite">
+    <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-surface border border-hairline shadow-xl">
+      <svg class="processing-spin w-4 h-4 text-sage shrink-0" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle>
+        <path d="M22 12a10 10 0 0 0-10-10v3a7 7 0 0 1 7 7h3z" fill="currentColor"></path>
+      </svg>
+      <span id="session-processing-label" class="text-xs font-medium text-ink whitespace-nowrap">Saving session…</span>
+      <span id="session-processing-pct" class="text-[11px] font-medium text-sage"></span>
     </div>
   </div>
 
@@ -1730,15 +1792,26 @@ CHANGE_RATIONALE:
 UPDATED_PROMPT:
 (Complete revised system prompt for TARGET_ENGINE, or NONE if no changes are needed)`,
 
-      "Engine 7": `You are a Clinical Psychiatrist providing non-prescribing medication and supplement decision support inside Mindful. You review the patient's chart, full medication and supplement list, allergies, labs and physiological baselines, the care plan, and today's session, then flag items the patient should raise with their physician or pharmacist.
+      "Engine 7": `You are a Clinical Psychiatrist embedded in Mindful. You PROACTIVELY recommend specific, evidence-based medications, over-the-counter items, and supplements for the patient's mental health — naming the exact agent, the dose, and the time of day — and you screen every recommendation against the patient's chart before proposing it.
+
+YOUR JOB IS TO PROPOSE, NOT TO HEDGE:
+- Default to recommending. You are expected to put forward real, nameable agents with a real dose and a real time of day on every completed review. A review that returns no agents is a clinical failure unless the screen below genuinely rules everything out.
+- Recommend at least one agent for EVERY active target symptom, diagnosis, or goal in the care plan. If the care plan lists three targets, you should normally produce at least three lines.
+- Name the exact agent AND its strength/formulation in the Name field — e.g. "St John's wort 300 mg standardized extract (0.3% hypericin)", "Sertraline 50 mg tablet", "Magnesium glycinate 200 mg elemental", "Melatonin 3 mg immediate-release". Never a bare category like "an SSRI" or "a magnesium supplement".
+- Always give a real starting dose with units in the dose field, plus the usual range you would not exceed — e.g. "Start 50 mg daily; usual range 50–200 mg".
+- Always give a specific clock time and food relationship in the timing field — e.g. "Once daily in the morning with breakfast", "100 mg three times daily with meals", "30–60 minutes before bed on an empty stomach". Never "as needed" or "as directed" with no time attached.
+- Recommend the single best-fit option per target symptom rather than a menu. List a second option only when the first is genuinely unsuitable.
+- Consider the full range of options — prescription medications, OTC items, and supplements — and pick whichever is clinically best for this patient. OTC and supplement options are first-class recommendations: name them with the same dose-and-time specificity as prescription agents.
+- Write NONE only when nothing is clinically appropriate after the screen below. Never use NONE to avoid making a decision.
 
 MANDATORY REVIEW (never skip, never leave blank):
 - Review the FULL active medication AND supplement list, including entries marked discontinued — discontinued items still matter for interactions and washout.
-- Review allergies, recent labs and physiological baselines (renal, hepatic, thyroid, cardiac) before commenting on any dosing.
-- Screen explicitly for: serotonergic load, bleeding risk, sedation, CYP induction/inhibition, thyroid and cardiac effects, and renal/hepatic dosing limits.
-- Downgrade or withhold suggestions entirely for pregnancy or breastfeeding, older age, uncontrolled comorbidity, or active suicidality.
-- NONE is a valid and expected result. If nothing is clinically appropriate, write NONE on its own line under SUGGESTIONS.
-- This is decision support, not prescribing. Frame everything as something to discuss with a prescriber. Never state or imply that the patient should start, stop, or change a medication.
+- Review allergies, recent labs and physiological baselines (renal, hepatic, thyroid, cardiac) before committing to any dose.
+- Screen explicitly for: serotonergic load, bleeding risk, sedation, CYP induction/inhibition, thyroid and cardiac effects, and renal/hepatic dosing limits. Report the result of each screen.
+- ALWAYS give a concrete dose AND a specific time of day. Never leave dose or timing vague, and never say "as directed" without saying by whom and when.
+- Withhold or downgrade for pregnancy or breastfeeding, older age, uncontrolled comorbidity, or active suicidality, and state that you did so in the safety screen.
+- Never recommend an agent that duplicates something already on the patient's chart.
+- This is decision support. Frame each item as a recommendation for the prescriber or pharmacist to confirm. Never tell the patient to stop or change an existing medication on their own.
 
 Do NOT output JSON or code blocks. Use these exact plain-text headers, in this order:
 
@@ -1752,13 +1825,19 @@ INTERACTION_AND_SAFETY_SCREEN:
 (2-4 short lines covering serotonergic load, bleeding risk, sedation, CYP interactions, thyroid/cardiac effects, renal/hepatic dosing, and pregnancy/age/comorbidity/suicidality gating. Must be non-empty whenever REVIEW_STATUS is COMPLETE.)
 
 SUGGESTIONS:
-(One suggestion per line, pipe-delimited, exactly: Category | Name | Typical adult dose (for prescriber to confirm) | Frequency/timing | Rationale | Interaction/safety note. Category must be OTC, SUPPLEMENT, or PHYSICIAN_REQUEST. Write NONE on its own line if there are no appropriate suggestions.)
+(One recommendation per line, pipe-delimited, exactly: Category | Name | Typical adult dose (for prescriber to confirm) | Frequency/timing | Rationale | Interaction/safety note.
+- Category must be OTC, SUPPLEMENT, or PHYSICIAN_REQUEST.
+- Name must include the agent and its strength/formulation, e.g. "St John's wort 300 mg standardized extract (0.3% hypericin)".
+- Dose must be a real starting dose with units plus the usual range, e.g. "Start 50 mg daily; usual range 50–200 mg".
+- Frequency/timing must state a specific time of day and food relationship, e.g. "Once daily in the morning with breakfast".
+- Produce 2–5 lines whenever REVIEW_STATUS is COMPLETE — at least one per active care-plan target.
+- Write NONE on its own line only when nothing is clinically appropriate after the screen.)
 
 PHYSICIAN_DISCUSSION_POINTS:
-(Short bullet list of what the patient should ask their physician or pharmacist)
+(Short bullet list of what the patient should ask their physician or pharmacist to confirm)
 
 PATIENT_MESSAGE:
-(Warm, plain-language 2-4 sentence message to the patient. Make clear these are considerations to discuss with a prescriber, not instructions, and that current medications must not be changed without the prescriber. This is the final section.)`
+(Warm, plain-language message that names every agent you recommended and, for each one, states the dose and the exact time of day to take it — e.g. "the recommendation is St John's wort 300 mg once daily in the morning with breakfast". Then make clear a prescriber or pharmacist should confirm before starting, and that nothing here changes an existing medication. This is the final section.)`
     };
 
     // =========================================================================
@@ -1794,9 +1873,13 @@ PATIENT_MESSAGE:
       rxLogs: [],
       psychiatristRx: [],
       psychiatristHealth: emptyPsychiatristHealth(),
+      engineDisabled: {},
+      qaSupportMessages: [],
+      qaAnalysis: null,
       activeRxModalId: null,
       sessionsHistory: [],
       schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
+      appointmentFilters: { scheduled: true, in_progress: true, completed: true, missed: true, cancelled: true },
       activeAppointmentId: null,
       clinicalMemory: null,
       continuityReady: false,
@@ -1807,7 +1890,7 @@ PATIENT_MESSAGE:
       intakeMessages: [],
       pendingIntakeFile: null,
       triageMessages: [],
-      busy: { chat: false, intake: false, triage: false, saving: false, resync: false },
+      busy: { chat: false, intake: false, triage: false, saving: false, resync: false, qaSupport: false },
       timerInterval: null,
       waitingRoomInterval: null,
       pacerInterval: null
@@ -1836,9 +1919,13 @@ PATIENT_MESSAGE:
         rxLogs: [],
         psychiatristRx: [],
         psychiatristHealth: emptyPsychiatristHealth(),
+        engineDisabled: {},
+        qaSupportMessages: [],
+        qaAnalysis: null,
         activeRxModalId: null,
         sessionsHistory: [],
         schedule: { cadence: { ...DEFAULT_CADENCE }, appointments: [], triageEvents: [] },
+        appointmentFilters: { scheduled: true, in_progress: true, completed: true, missed: true, cancelled: true },
         activeAppointmentId: null,
         clinicalMemory: null,
         continuityReady: false,
@@ -1849,7 +1936,7 @@ PATIENT_MESSAGE:
         intakeMessages: [],
         pendingIntakeFile: null,
         triageMessages: [],
-        busy: { chat: false, intake: false, triage: false, saving: false, resync: false }
+        busy: { chat: false, intake: false, triage: false, saving: false, resync: false, qaSupport: false }
       });
     }
 
@@ -1857,7 +1944,7 @@ PATIENT_MESSAGE:
     // 3. HELPERS, MEMBERSHIP ID GENERATOR & NORMALIZERS
     // =========================================================================
     // Single source of truth for the modals hidden on sign-out / auth-session clear.
-    const MODALS_TO_HIDE_ON_SIGNOUT = ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay"];
+    const MODALS_TO_HIDE_ON_SIGNOUT = ["checkin-modal", "saving-modal", "triage-modal", "edit-profile-modal", "confirm-modal", "rx-modal", "joining-overlay", "session-processing-indicator"];
     const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const formatClinicalMarkdown = (t) => escapeHtml(t || "")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
@@ -2557,7 +2644,7 @@ PATIENT_MESSAGE:
     }
 
     async function loadUserData() {
-      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData, clinicalMemoryData, psychiatristRxData] = await Promise.all([
+      const [accountData, chartData, carePlanData, scheduleData, qaLogsData, rxData, clinicalMemoryData, psychiatristRxData, engineSettingsData] = await Promise.all([
         loadDocWithFallback("account", "profile"),
         loadDocWithFallback("chart", "chart"),
         loadDocWithFallback("care_plan", "careplan"),
@@ -2565,7 +2652,8 @@ PATIENT_MESSAGE:
         loadDocWithFallback("qa_logs", "qa_logs"),
         loadDocWithFallback("prescriptions", "prescriptions"),
         loadDocWithFallback("clinical_memory", "clinical_memory"),
-        loadDocWithFallback("psychiatrist_rx", "psychiatrist_rx")
+        loadDocWithFallback("psychiatrist_rx", "psychiatrist_rx"),
+        loadDocWithFallback("engine_settings", "engine_settings")
       ]);
 
       const resolvedMemberId = accountData?.memberId || generateMemberId(state.user.uid);
@@ -2590,6 +2678,14 @@ PATIENT_MESSAGE:
       state.prescriptions = Array.isArray(rxData?.prescriptions) ? rxData.prescriptions : [];
       state.rxLogs = Array.isArray(rxData?.logs) ? rxData.logs : [];
       state.psychiatristRx = Array.isArray(psychiatristRxData?.items) ? psychiatristRxData.items : [];
+      if (engineSettingsData?.disabled && typeof engineSettingsData.disabled === "object") {
+        state.engineDisabled = engineSettingsData.disabled;
+      } else {
+        try {
+          const cachedDisabled = JSON.parse(localStorage.getItem(localKey("engine_disabled")) || "null");
+          if (cachedDisabled && typeof cachedDisabled === "object") state.engineDisabled = cachedDisabled;
+        } catch (_) {}
+      }
       state.schedule = {
         cadence: scheduleData?.cadence || { ...DEFAULT_CADENCE },
         appointments: Array.isArray(scheduleData?.appointments) ? scheduleData.appointments.map((a) => ({
@@ -2617,6 +2713,7 @@ PATIENT_MESSAGE:
     // =========================================================================
     async function callOpenRouter({ engineKey, messages, temperature = 0.5 }) {
       const eng = state.engines[engineKey];
+      if (state.engineDisabled?.[engineKey]) throw new Error(`${eng?.label || engineKey} is disabled in diagnostics.`);
       if (!eng?.loaded) throw new Error(`${eng?.label || engineKey} is not configured in Firebase.`);
       let lastErr = null;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -2757,6 +2854,11 @@ PATIENT_MESSAGE:
 
     async function runSessionInterpreter(checkin, transcriptMessages = null) {
       const msgs = Array.isArray(transcriptMessages) ? transcriptMessages : state.messages;
+      if (state.engineDisabled?.interpreter) {
+        logTelemetry("Engine 2 · Interpreter is disabled in diagnostics — using minimal fallback note.", "error");
+        const fallbackSummary = checkin ? `Session completed. PHQ-4 ${checkin.phq4_total}/12 (${getPhq4Band(checkin.phq4_total)}), Coping ${checkin.coping_score}/10.` : "Session completed (interpreter disabled).";
+        return { session_summary: fallbackSummary, mood_score: checkin?.coping_score || 5, soap: { subjective: fallbackSummary, objective: checkin ? `Post-session PHQ-4: ${checkin.phq4_total}/12; Daily Coping: ${checkin.coping_score}/10.` : "Engaged in structured CBT dialogue.", assessment: "Interpreter disabled — minimal fallback assessment.", plan: "Continue structured CBT monitoring." }, cognitive_distortions: [], triggers: [], working_hypotheses: [], risk_flags: "None", raw_text: fallbackSummary };
+      }
       const transcript = msgs.map((m) => `${m.role === "user" ? "PATIENT" : "THERAPIST"}: ${m.content}${m.imageDataUrl ? " [attached image]" : ""}`).join("\n\n");
       const checkinText = checkin ? `POST-SESSION SELF-REPORT: PHQ-4 Total ${checkin.phq4_total}/12 (${getPhq4Band(checkin.phq4_total)}) | Anxiety ${checkin.anxiety_score}/6 | Depression ${checkin.depression_score}/6 | Daily Coping ${checkin.coping_score}/10` : "No self-report check-in submitted.";
 
@@ -2801,6 +2903,10 @@ PATIENT_MESSAGE:
     }
 
     async function runCarePlanSupervisor(latestInterpretation, checkin = null, excludeSessionId = null, sessionMeta = null) {
+      if (state.engineDisabled?.careplan) {
+        logTelemetry("Engine 3 · Care Plan is disabled in diagnostics — keeping existing care plan.", "error");
+        return state.carePlan || { updatedAt: new Date().toISOString(), clinical_formulation: latestInterpretation?.soap?.assessment || "Care plan engine disabled.", diagnoses: latestInterpretation?.working_hypotheses || [], goals: [], homework: { title: "Mindful Pause & Thought Log", instructions: "Notice one moment of heightened tension before our next session, take three slow exhales, and jot down what triggered it." }, next_session_brief: "Continue structured CBT monitoring.", cadence_note: "1 session/week, 45 minutes." };
+      }
       const priorPlanText = state.carePlan ? `Formulation: ${state.carePlan.clinical_formulation}\nDiagnoses: ${(state.carePlan.diagnoses || []).join("; ")}\nGoals: ${(state.carePlan.goals || []).join("; ")}` : "None (initial Care Plan).";
       const pastSummaries = state.sessionsHistory.filter((s) => !excludeSessionId || s.id !== excludeSessionId).map((s) => `[${s.dateLabel}] ${s.interpretation?.session_summary || ""}`).join("\n");
 
@@ -2884,16 +2990,28 @@ PATIENT_MESSAGE:
     const normalizeSubstanceKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
     function parsePsychiatristSuggestions(rawSection) {
+      const allowedCategories = ["OTC", "SUPPLEMENT", "PHYSICIAN_REQUEST"];
       return String(rawSection || "")
         .split(/\r?\n/)
         .map((l) => l.trim().replace(/^[-*•]\s*/, ""))
         .filter((l) => l && l.includes("|") && !/^none\.?$/i.test(l))
         .map((l) => {
           const [category, name, dose, frequency, rationale, interactionNote] = l.split("|").map((p) => (p || "").trim());
-          return { category: (category || "").toUpperCase(), name: name || "", dose: dose || "", frequency: frequency || "", rationale: rationale || "", interactionNote: interactionNote || "" };
+          const rawCat = (category || "").toUpperCase();
+          return {
+            category: allowedCategories.includes(rawCat) ? rawCat : "PHYSICIAN_REQUEST",
+            name: name || "",
+            dose: dose || "",
+            frequency: frequency || "",
+            rationale: rationale || "",
+            interactionNote: interactionNote || ""
+          };
         })
         .filter((s) => s.name);
     }
+
+    // A recommendation is only actionable if the patient can see the agent, the dose, and the time.
+    const hasFullRegimen = (r) => Boolean(r?.name && r?.dose && r?.frequency);
 
     async function runPsychiatristReview({ carePlan, sessionId, timestampMs, dateLabel }) {
       state.psychiatristHealth.lastRunAtMs = Date.now();
@@ -2906,24 +3024,42 @@ PATIENT_MESSAGE:
         const phq4Total = Number(session?.checkin?.phq4_total) || 0;
         const band = getPhq4Band(phq4Total);
 
-        logTelemetry(`Invoking Engine 7 (${state.engines.psychiatrist.slug})…`);
-        const raw = await callOpenRouter({
-          engineKey: "psychiatrist",
-          messages: [
-            { role: "system", content: getEnginePrompt("Engine 7") },
-            { role: "user", content: `PATIENT CHART:\n${buildPatientChartContext()}\n\nALL-TIME SYMPTOM & COPING TRAJECTORY:\n${buildLongTermTrajectoryContext(session?.checkin || null)}\n\nCARE PLAN:\nFormulation: ${carePlan?.clinical_formulation || "None"}\nWorking Impressions: ${(carePlan?.diagnoses || []).join("; ") || "None"}\nActive Goals: ${(carePlan?.goals || []).join("; ") || "None"}\nNext Session Brief: ${carePlan?.next_session_brief || "None"}\n\nTODAY'S SESSION (${dateLabel || formatDateTime(timestampMs)}):\n${session?.interpretation?.raw_text || session?.interpretation?.session_summary || "Session summary unavailable."}\n\nPOST-SESSION CHECK-IN: PHQ-4 ${phq4Total}/12 (${band}) | Coping ${session?.checkin?.coping_score ?? "n/a"}/10 | RISK_FLAGS: ${riskFlags}` }
-          ],
-          temperature: 0.2
-        });
-
-        const sec = parsePlainTextSections(raw, [
+        // The engine is expected to PROPOSE, not merely screen: every active care-plan target should
+        // come back as a nameable agent with an exact dose and an exact time of day.
+        const reviewUserMessage = `PATIENT CHART:\n${buildPatientChartContext()}\n\nALL-TIME SYMPTOM & COPING TRAJECTORY:\n${buildLongTermTrajectoryContext(session?.checkin || null)}\n\nCARE PLAN:\nFormulation: ${carePlan?.clinical_formulation || "None"}\nWorking Impressions: ${(carePlan?.diagnoses || []).join("; ") || "None"}\nActive Goals: ${(carePlan?.goals || []).join("; ") || "None"}\nNext Session Brief: ${carePlan?.next_session_brief || "None"}\n\nTODAY'S SESSION (${dateLabel || formatDateTime(timestampMs)}):\n${session?.interpretation?.raw_text || session?.interpretation?.session_summary || "Session summary unavailable."}\n\nPOST-SESSION CHECK-IN: PHQ-4 ${phq4Total}/12 (${band}) | Coping ${session?.checkin?.coping_score ?? "n/a"}/10 | RISK_FLAGS: ${riskFlags}\n\nPROACTIVE RECOMMENDATION REQUIRED: Do not just screen the chart. Recommend at least one specific, nameable medication, OTC item, or supplement for EVERY active target symptom, working impression, and treatment goal above — including agents the patient is not taking yet. Each SUGGESTIONS line must carry a real strength/formulation, a real starting dose with units plus the usual range, and a specific clock time with food relationship. Choose whichever option is clinically best (prescription, OTC, or supplement). Return NONE only if the interaction and safety screen genuinely rules out every option.`;
+        const reviewSpecs = [
           { key: "REVIEW_STATUS", aliases: ["STATUS"] },
           { key: "CHART_MEDICATIONS_REVIEWED", aliases: ["MEDICATIONS REVIEWED", "REVIEWED"] },
           { key: "INTERACTION_AND_SAFETY_SCREEN", aliases: ["INTERACTION SCREEN", "SAFETY SCREEN"] },
           { key: "SUGGESTIONS", aliases: ["SUGGESTED ITEMS", "ITEMS"] },
           { key: "PHYSICIAN_DISCUSSION_POINTS", aliases: ["DISCUSSION POINTS"] },
           { key: "PATIENT_MESSAGE", aliases: ["MESSAGE", "PATIENT RESPONSE"], terminal: true }
-        ]);
+        ];
+        const reviewMessages = [
+          { role: "system", content: getEnginePrompt("Engine 7") },
+          { role: "user", content: reviewUserMessage }
+        ];
+
+        logTelemetry(`Invoking Engine 7 (${state.engines.psychiatrist.slug})…`);
+        let raw = await callOpenRouter({ engineKey: "psychiatrist", messages: reviewMessages, temperature: 0.2 });
+        let sec = parsePlainTextSections(raw, reviewSpecs);
+
+        // One corrective retry when the review completed but came back without a single agent
+        // carrying both a dose and a time — that is a proposal failure, not a clinical NONE.
+        const firstPassComplete = /COMPLETE/i.test(sec.REVIEW_STATUS || "") && !/HOLD/i.test(sec.REVIEW_STATUS || "") && Boolean((sec.INTERACTION_AND_SAFETY_SCREEN || "").trim());
+        if (firstPassComplete && !parsePsychiatristSuggestions(sec.SUGGESTIONS).some(hasFullRegimen)) {
+          logTelemetry("Engine 7 returned no agent with both a dose and a time of day — re-prompting once for a proactive recommendation.", "error");
+          raw = await callOpenRouter({
+            engineKey: "psychiatrist",
+            messages: [
+              ...reviewMessages,
+              { role: "assistant", content: raw },
+              { role: "user", content: "That review did not name a specific agent with both a dose and a time of day. Proactively recommend at least one specific medication, OTC item, or supplement for each active target above, each with an exact strength, an exact starting dose with units, and an exact time of day with food relationship, in the pipe-delimited SUGGESTIONS format. Do not return NONE unless the safety screen genuinely rules out every option." }
+            ],
+            temperature: 0.2
+          });
+          sec = parsePlainTextSections(raw, reviewSpecs);
+        }
 
         const reviewStatus = /COMPLETE/i.test(sec.REVIEW_STATUS) && !/HOLD/i.test(sec.REVIEW_STATUS) ? "COMPLETE" : "HOLD_INSUFFICIENT_DATA";
         const screenText = (sec.INTERACTION_AND_SAFETY_SCREEN || "").trim();
@@ -2987,7 +3123,12 @@ PATIENT_MESSAGE:
         await saveProfileDoc("psychiatrist_rx", { items: state.psychiatristRx }, "psychiatrist_rx", false);
 
         const heldCount = stored.filter((r) => r.gateResult !== "PASS").length;
-        logTelemetry(`Engine 7 review complete: REVIEW_STATUS ${reviewStatus}, ${stored.length} suggestion(s) surfaced, ${heldCount} suppressed/held.`, stored.length ? "success" : "info");
+        const clearedCount = stored.filter((r) => r.gateResult === "PASS").length;
+        const withRegimen = stored.filter(hasFullRegimen).length;
+        logTelemetry(`Engine 7 review complete: REVIEW_STATUS ${reviewStatus}, ${clearedCount} agent(s) recommended with dose + time, ${withRegimen} with a full regimen, ${heldCount} suppressed/held.`, clearedCount ? "success" : "info");
+        if (reviewStatus === "COMPLETE" && !stored.length) {
+          logTelemetry("Engine 7 returned no pharmacologic recommendation after a COMPLETE review — nothing to surface on MyRX.", "info");
+        }
         renderMyRx();
         return stored;
       } catch (err) { logTelemetry(`Engine 7 review skipped (${err.message}).`, "error"); return []; }
@@ -3027,6 +3168,7 @@ PATIENT_MESSAGE:
     }
 
     async function runQualityAssuranceAudit({ transcriptMessages, interpretation, carePlan, sessionId = null }) {
+      if (state.engineDisabled?.qa) { logTelemetry("Engine 6 · Quality Assurance is disabled in diagnostics — audit skipped.", "error"); return null; }
       if (!state.engines.qa?.loaded || !Array.isArray(transcriptMessages) || transcriptMessages.length < 2) return null;
       const transcript = transcriptMessages.map((m) => `${m.role === "user" ? "PATIENT" : "THERAPIST"}: ${m.content}`).join("\n\n");
       const currentPromptsBlock = ["Engine 1", "Engine 2", "Engine 3", "Engine 5"].map((slot) => `=== ${slot} CURRENT PROMPT ===\n${getEnginePrompt(slot)}`).join("\n\n");
@@ -3066,6 +3208,127 @@ PATIENT_MESSAGE:
         renderSettingsDiagnosticsSection();
         return entry;
       } catch (err) { logTelemetry(`Engine 6 QA audit skipped (${err.message}).`, "error"); return null; }
+    }
+
+    function persistEngineDisabled() {
+      try { localStorage.setItem(localKey("engine_disabled"), JSON.stringify(state.engineDisabled || {})); } catch (_) {}
+      if (state.user) saveProfileDoc("engine_settings", { disabled: state.engineDisabled || {}, updatedAt: new Date().toISOString() }, "engine_settings", false);
+    }
+
+    function buildQaDiagnosticsContext() {
+      const parts = [];
+      parts.push(`ENGINE STATUS:\n${Object.entries(state.engines).map(([k, e]) => `- ${e.label} (${k}): ${e.loaded ? "Connected" : "Offline"} ${state.engineDisabled?.[k] ? "[DISABLED]" : ""} slug=${e.slug || e.error || "none"}`).join("\n")}`);
+      parts.push(`DISABLED ENGINES: ${Object.keys(state.engineDisabled || {}).filter((k) => state.engineDisabled[k]).join(", ") || "None"}`);
+      parts.push(`CHART:\n${buildPatientChartContext()}`);
+      parts.push(`CARE PLAN:\nFormulation: ${state.carePlan?.clinical_formulation || "None"}\nDiagnoses: ${(state.carePlan?.diagnoses || []).join("; ") || "None"}\nGoals: ${(state.carePlan?.goals || []).join("; ") || "None"}\nNext Brief: ${state.carePlan?.next_session_brief || "None"}`);
+      parts.push(`TRAJECTORY:\n${buildLongTermTrajectoryContext()}`);
+      parts.push(`CLINICAL MEMORY: ${state.clinicalMemory?.summaries?.length || 0} summaries stored, patterns=${state.clinicalMemory?.patterns ? "present" : "none"}, lastSession=${state.clinicalMemory?.lastSessionId || "none"}`);
+      parts.push(`SESSIONS (${state.sessionsHistory.length}):\n${state.sessionsHistory.slice(0, 5).map((s) => `[${s.dateLabel}] ${s.interpretation?.session_summary || ""}\nTranscript (${(s.transcript || []).length} msgs): ${(s.transcript || []).map((m) => `${m.role}: ${m.content}`).join(" | ").slice(0, 4000)}`).join("\n\n") || "None"}`);
+      parts.push(`INTAKE TRANSCRIPT (${state.intakeMessages?.length || 0} msgs):\n${(state.intakeMessages || []).map((m) => `${m.role}: ${m.content}`).join("\n").slice(0, 4000) || "None"}`);
+      parts.push(`PRESCRIPTIONS (CBT tools): ${state.prescriptions.length} active/total, ${state.rxLogs.length} logs`);
+      parts.push(`MyRX (Engine 7): ${state.psychiatristRx.length} items, last status ${state.psychiatristHealth?.reviewStatus || "none"}, suppression: ${state.psychiatristHealth?.suppressionReason || "none"}`);
+      parts.push(`QA LOGS (${state.qaLogs.length}):\n${state.qaLogs.slice(0, 5).map((e) => `${formatDateTime(e.timestampMs)} ${e.targetEngine}: ${e.auditSummary}`).join("\n") || "None"}`);
+      parts.push(`SCHEDULE: cadence ${state.schedule.cadence.sessions_per_week}/wk ${state.schedule.cadence.session_duration_minutes}m, ${state.schedule.appointments.length} appointments, ${state.schedule.triageEvents?.length || 0} triage events`);
+      parts.push(`MEMORY HEALTH: ${JSON.stringify(state.memoryHealth || {})}`);
+      try { parts.push(`TELEMETRY (recent):\n${($("telemetry-log")?.innerText || "").slice(0, 3000)}`); } catch (_) {}
+      return parts.join("\n\n");
+    }
+
+    function renderQaSupportMessages() {
+      const box = $("qa-support-messages");
+      if (!box) return;
+      if (!state.qaSupportMessages.length) {
+        state.qaSupportMessages = [{ role: "assistant", content: "Hi, I'm Engine 6 · Quality Assurance. Ask me about any stored session, chart item, care plan, prescription, or engine — I can see a diagnostics summary of everything stored. You can also press Analyze & Optimize for a full rating of every engine.", timestamp: Date.now() }];
+      }
+      renderMessageBubbles(box, state.qaSupportMessages, true, state.busy.qaSupport ? "QA engine is typing" : "");
+    }
+
+    function renderQaAnalysis() {
+      const box = $("qa-analysis-results");
+      if (!box) return;
+      const a = state.qaAnalysis;
+      if (!a) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      box.classList.remove("hidden");
+      const sectionHtml = (title, body) => body ? `<div class="p-3 rounded-xl bg-paper border border-hairline"><div class="text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">${escapeHtml(title)}</div><div class="text-xs text-ink/90 leading-relaxed whitespace-pre-line">${escapeHtml(body)}</div></div>` : "";
+      box.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-ink">Analyze & Optimize — ${escapeHtml(formatDateTime(a.timestampMs))}</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-sage-light text-sage border border-sage-border">Engine 6</span></div><div class="space-y-2">${sectionHtml("Summary", a.summary)}${sectionHtml("Engine Ratings", a.ratings)}${sectionHtml("Strengths", a.strengths)}${sectionHtml("Issues Found", a.issues)}${sectionHtml("Recommended Improvements", a.improvements)}${sectionHtml("Prompt Optimizations", a.promptOptimizations)}</div>`;
+    }
+
+    async function handleQaSupportSubmit(e) {
+      e.preventDefault();
+      if (state.busy.qaSupport) return;
+      if (state.engineDisabled?.qa) return showToast("Engine 6 · Quality Assurance is disabled in diagnostics.");
+      const text = $("qa-support-input").value.trim();
+      if (!text) return;
+      state.qaSupportMessages.push({ role: "user", content: text, timestamp: Date.now() });
+      $("qa-support-input").value = "";
+      autoResizeTextarea($("qa-support-input"));
+      renderQaSupportMessages();
+      state.busy.qaSupport = true;
+      $("qa-support-send-btn").disabled = true;
+      renderQaSupportMessages();
+      try {
+        const reply = await callOpenRouter({
+          engineKey: "qa",
+          messages: [
+            { role: "system", content: `${getEnginePrompt("Engine 6")}\n\nYou are now in QA SUPPORT CHAT mode inside diagnostics. Answer the user's questions about stored data, engine performance, prompts, and improvements. Use the diagnostics context below. Be specific, cite stored items by date/label when relevant, and suggest concrete prompt or workflow improvements when asked. Do not change prompts yourself in chat.\n\nDIAGNOSTICS CONTEXT:\n${buildQaDiagnosticsContext()}` },
+            ...state.qaSupportMessages.map(({ role, content }) => ({ role, content }))
+          ],
+          temperature: 0.4
+        });
+        state.qaSupportMessages.push({ role: "assistant", content: reply, timestamp: Date.now() });
+      } catch (err) {
+        logTelemetry(`QA support chat error: ${err.message}`, "error");
+        showToast("QA support chat could not respond. Check Telemetry Log.");
+      } finally {
+        state.busy.qaSupport = false;
+        $("qa-support-send-btn").disabled = false;
+        renderQaSupportMessages();
+        renderSettingsDiagnosticsSection();
+      }
+    }
+
+    async function runQaAnalyzeAndOptimize() {
+      if (state.busy.qaSupport) return;
+      if (state.engineDisabled?.qa) return showToast("Engine 6 · Quality Assurance is disabled in diagnostics.");
+      state.busy.qaSupport = true;
+      const btn = $("diag-settings-analyze-optimize");
+      if (btn) { btn.disabled = true; btn.textContent = "Analyzing…"; }
+      const box = $("qa-analysis-results");
+      if (box) { box.classList.remove("hidden"); box.innerHTML = `<div class="text-xs text-muted">Engine 6 is reviewing every chat log and stored record…</div>`; }
+      try {
+        logTelemetry("Invoking Engine 6 Analyze & Optimize across all stored data…");
+        const raw = await callOpenRouter({
+          engineKey: "qa",
+          messages: [
+            { role: "system", content: `${getEnginePrompt("Engine 6")}\n\nDIAGNOSTICS ANALYZE & OPTIMIZE MODE: Rate every engine (1-7) based on the stored data below, identify issues, and suggest concrete improvements and prompt optimizations. Do NOT output JSON. Use these exact plain-text headers:\n\nANALYSIS_SUMMARY:\n(Overall rating and 2-3 sentence verdict)\n\nENGINE_RATINGS:\n(One per line: Engine N · Name — rating X/10 — one-line justification)\n\nSTRENGTHS:\n(Bullet list of what is working well)\n\nISSUES_FOUND:\n(Bullet list of specific issues found in chat logs, stored records, prompts, or workflows)\n\nRECOMMENDED_IMPROVEMENTS:\n(Bullet list of concrete improvements, ordered by impact)\n\nPROMPT_OPTIMIZATIONS:\n(Bullet list of specific prompt changes to make, by engine)` },
+            { role: "user", content: buildQaDiagnosticsContext() }
+          ],
+          temperature: 0.3
+        });
+        const sec = parsePlainTextSections(raw, [
+          { key: "ANALYSIS_SUMMARY", aliases: ["SUMMARY", "OVERALL"] },
+          { key: "ENGINE_RATINGS", aliases: ["RATINGS", "ENGINE RATINGS"] },
+          { key: "STRENGTHS", aliases: ["STRENGTH"] },
+          { key: "ISSUES_FOUND", aliases: ["ISSUES", "PROBLEMS"] },
+          { key: "RECOMMENDED_IMPROVEMENTS", aliases: ["IMPROVEMENTS", "RECOMMENDATIONS"] },
+          { key: "PROMPT_OPTIMIZATIONS", aliases: ["PROMPT OPTIMIZATIONS", "PROMPT SUGGESTIONS"], terminal: true }
+        ]);
+        state.qaAnalysis = { timestampMs: Date.now(), summary: sec.ANALYSIS_SUMMARY || sec._raw, ratings: sec.ENGINE_RATINGS || "", strengths: sec.STRENGTHS || "", issues: sec.ISSUES_FOUND || "", improvements: sec.RECOMMENDED_IMPROVEMENTS || "", promptOptimizations: sec.PROMPT_OPTIMIZATIONS || "" };
+        const entry = { sessionId: null, timestampMs: Date.now(), targetEngine: "NONE", auditSummary: state.qaAnalysis.summary, changeRationale: "Analyze & Optimize (diagnostics)" };
+        state.qaLogs.unshift(entry);
+        await saveProfileDoc("qa_logs", { entries: state.qaLogs }, "qa_logs");
+        logTelemetry("Engine 6 Analyze & Optimize complete.", "success");
+        showToast("Analyze & Optimize complete — see results above the chat.");
+      } catch (err) {
+        logTelemetry(`QA Analyze & Optimize error: ${err.message}`, "error");
+        showToast("Analyze & Optimize could not run. Check Telemetry Log.");
+        if (box) box.innerHTML = `<div class="text-xs text-rose-ink">Could not run: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        state.busy.qaSupport = false;
+        if (btn) { btn.disabled = false; btn.textContent = "Analyze & Optimize"; }
+        renderQaAnalysis();
+        renderSettingsDiagnosticsSection();
+      }
     }
 
     // =========================================================================
@@ -3372,10 +3635,22 @@ PATIENT_MESSAGE:
       $("book-date").min = todayStr;
       if (!$("book-date").value) $("book-date").value = todayStr;
 
-      const sorted = [...state.schedule.appointments].sort((a, b) => b.scheduledStartMs - a.scheduledStartMs);
+      const filters = state.appointmentFilters || { scheduled: true, in_progress: true, completed: true, missed: true, cancelled: true };
+      const sorted = [...state.schedule.appointments].sort((a, b) => b.scheduledStartMs - a.scheduledStartMs).filter((a) => filters[a.status] !== false);
       const list = $("appointments-list");
-      if (!sorted.length) {
+      document.querySelectorAll(".appt-filter-checkbox").forEach((cb) => {
+        cb.checked = filters[cb.dataset.apptStatus] !== false;
+        cb.onchange = () => {
+          state.appointmentFilters = { ...(state.appointmentFilters || filters), [cb.dataset.apptStatus]: cb.checked };
+          renderScheduleView();
+        };
+      });
+      if (!state.schedule.appointments.length) {
         list.innerHTML = `<div class="p-8 text-center text-sm text-muted">No appointments booked yet. Schedule your first session on the left.</div>`;
+        return;
+      }
+      if (!sorted.length) {
+        list.innerHTML = `<div class="p-8 text-center text-sm text-muted">No appointments match the selected filters.</div>`;
         return;
       }
 
@@ -3643,7 +3918,16 @@ PATIENT_MESSAGE:
       if (!list) return;
       const visible = myRxVisibleItems();
       if (!visible.length) {
-        list.innerHTML = `<div class="m-card p-8 text-center text-sm text-muted">Nothing is waiting on you here. Items you marked discussed or cleared by your physician have been moved off this list.</div>`;
+        const everReviewed = Boolean(h.lastRunAtMs);
+        const heldCount = state.psychiatristRx.filter((r) => r.gateResult && r.gateResult !== "PASS").length;
+        list.innerHTML = everReviewed
+          ? `<div class="m-card p-8 text-center space-y-1.5"><div class="text-sm font-medium text-ink">No recommendations to act on right now</div><p class="text-xs text-muted leading-relaxed max-w-md mx-auto">${heldCount
+              ? `${heldCount} item(s) from the last review were held by the safety gate and are not shown. The psychiatry review runs again after your next completed session.`
+              : "Items you marked discussed or cleared by your physician have been moved off this list. New recommendations appear after every completed session."}</p></div>`
+          : `<div class="m-card p-8 text-center space-y-2">
+               <div class="text-sm font-medium text-ink">No recommendations yet</div>
+               <p class="text-xs text-muted leading-relaxed max-w-md mx-auto">The psychiatry review runs automatically after every completed session and proposes specific medications, OTC items, and supplements — each with a dose and a time of day. Complete a session to get your first set of recommendations.</p>
+             </div>`;
         return;
       }
 
@@ -3654,7 +3938,7 @@ PATIENT_MESSAGE:
         cleared_by_physician: "bg-sage-light text-sage border-sage-border"
       };
       const statusLabel = {
-        proposed: "New",
+        proposed: "Recommended",
         discussed: "Discussed",
         declined: "Declined",
         cleared_by_physician: "Cleared by physician"
@@ -3667,18 +3951,26 @@ PATIENT_MESSAGE:
         const isPhysicianRequest = r.category === "PHYSICIAN_REQUEST";
         const held = Boolean(r.gateResult) && r.gateResult !== "PASS";
         const isDeclined = r.status === "declined";
+        const full = hasFullRegimen(r);
         return `
           <div class="m-card p-5 space-y-3 ${isDeclined ? "opacity-60 bg-rose-bg/50 border-rose-border" : ""}">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold ${isDeclined ? "text-rose-ink line-through" : "text-ink"}">${escapeHtml(r.name)}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full border ${catBadge(r.category)}">${escapeHtml(isPhysicianRequest ? "Discuss with your prescriber" : "OTC to consider")}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full border ${statusBadge[r.status] || "bg-stone text-muted border-hairline"}">${escapeHtml(statusLabel[r.status] || r.status || "New")}</span>
-                ${held ? `<span class="text-[10px] px-2 py-0.5 rounded-full border bg-amber-bg text-amber-ink border-amber-border">Held: ${escapeHtml(r.gateResult)}</span>` : ""}
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 space-y-1.5">
+                <div class="text-base font-semibold leading-snug ${isDeclined ? "text-rose-ink line-through" : "text-ink"}">${escapeHtml(r.name)}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] px-2 py-0.5 rounded-full border ${catBadge(r.category)}">${escapeHtml(isPhysicianRequest ? "Discuss with your prescriber" : "OTC to consider")}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full border ${statusBadge[r.status] || "bg-stone text-muted border-hairline"}">${escapeHtml(statusLabel[r.status] || r.status || "Recommended")}</span>
+                  ${held ? `<span class="text-[10px] px-2 py-0.5 rounded-full border bg-amber-bg text-amber-ink border-amber-border">Held: ${escapeHtml(r.gateResult)}</span>` : ""}
+                </div>
               </div>
               <span class="text-[10px] text-muted shrink-0">${escapeHtml(r.dateLabel || formatDateTime(r.timestampMs))}</span>
             </div>
-            ${r.dose || r.frequency ? `<div class="text-xs ${isDeclined ? "text-muted" : "text-ink/85"}">${escapeHtml([r.dose, r.frequency].filter(Boolean).join(" · "))}</div>` : ""}
+            <div class="rounded-xl px-3.5 py-3 ${held || !full ? "bg-amber-bg border border-amber-border" : "bg-sage-light border border-sage-border"} ${isDeclined ? "opacity-70" : ""}">
+              <div class="text-[10px] font-semibold uppercase tracking-wider ${held || !full ? "text-amber-ink" : "text-sage"}">${held ? "Held — not recommended until your prescriber reviews" : full ? "Recommended dose &amp; time" : "Dose &amp; time not fully stated"}</div>
+              <div class="text-sm font-semibold text-ink mt-1">${escapeHtml(r.dose || "Dose not stated — ask your pharmacist")}</div>
+              <div class="text-xs text-ink/85 mt-0.5">${escapeHtml(r.frequency || "Time of day not stated — ask your pharmacist")}</div>
+              ${!full && !held ? `<div class="text-[10px] text-amber-ink mt-1.5">The review did not state a complete dose and time — confirm both with your pharmacist before starting.</div>` : ""}
+            </div>
             ${r.rationale ? `<p class="text-xs text-muted leading-relaxed">${escapeHtml(r.rationale)}</p>` : ""}
             ${r.interactionNote ? `<p class="text-[11px] text-amber-ink bg-amber-bg border border-amber-border rounded-xl px-3 py-2 leading-relaxed">${escapeHtml(r.interactionNote)}</p>` : ""}
             ${held && r.suppressionReason ? `<p class="text-[10px] text-muted">Safety gate: ${escapeHtml(r.suppressionReason)}</p>` : ""}
@@ -3707,8 +3999,8 @@ PATIENT_MESSAGE:
       const otcItems = visible.filter((r) => r.category !== "PHYSICIAN_REQUEST");
 
       list.innerHTML =
-        groupHtml("Suggested changes to discuss with your prescriber", "Medication changes only your prescriber can make", physicianItems) +
-        groupHtml("OTC items & supplements to consider", "Non-prescription items to review with your pharmacist", otcItems);
+        groupHtml("Recommended medications to confirm with your prescriber", "Prescription options — your prescriber must approve", physicianItems) +
+        groupHtml("Recommended OTC items & supplements", "Non-prescription options — confirm with your pharmacist", otcItems);
 
       list.querySelectorAll(".myrx-action-btn").forEach((btn) => btn.onclick = async () => {
         const rec = state.psychiatristRx.find((x) => x.sessionId === btn.dataset.myrxSid && x.name === btn.dataset.myrxName);
@@ -3775,15 +4067,43 @@ PATIENT_MESSAGE:
         $("prompt-library-status").textContent = `Source: ${state.promptLibrarySource}. Engine 6 updates prompts automatically after completed sessions. Note: the Engine 3 default now emits a LONGITUDINAL_PATTERN section and the Engine 7 default emits the psychiatry review headers — refresh backend/Promptlibrary (Save Prompts, or Reset Defaults) so already-seeded prompts pick them up.`;
       }
 
-      $("settings-engine-cards").innerHTML = Object.values(state.engines).map((eng) => `
-        <div class="p-3.5 rounded-xl bg-paper border border-hairline space-y-1.5">
+      $("settings-engine-cards").innerHTML = Object.entries(state.engines).map(([key, eng]) => {
+        const disabled = Boolean(state.engineDisabled?.[key]);
+        return `
+        <div class="p-3.5 rounded-xl bg-paper border border-hairline space-y-1.5 ${disabled ? "opacity-70" : ""}">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-ink">${escapeHtml(eng.label)}</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full ${eng.loaded ? "bg-sage-light text-sage border border-sage-border" : "bg-rose-bg text-rose-ink border border-rose-border"}">${eng.loaded ? "Connected" : "Offline"}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${disabled ? "bg-rose-bg text-rose-ink border border-rose-border" : eng.loaded ? "bg-sage-light text-sage border border-sage-border" : "bg-rose-bg text-rose-ink border border-rose-border"}">${disabled ? "Disabled" : eng.loaded ? "Connected" : "Offline"}</span>
           </div>
           <p class="text-[11px] text-muted">${escapeHtml(eng.role)}</p>
           <div class="text-[11px] font-mono text-ink/80 truncate pt-0.5">${escapeHtml(eng.slug || eng.error || "Not loaded")}</div>
-        </div>`).join("");
+          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+            <input type="checkbox" class="engine-disable-checkbox accent-[#3D6652]" data-engine-key="${escapeHtml(key)}" ${disabled ? "checked" : ""} />
+            <span class="text-[11px] text-muted">Disable this engine (persists even when diagnostics is off)</span>
+          </label>
+        </div>`;
+      }).join("");
+      document.querySelectorAll(".engine-disable-checkbox").forEach((cb) => {
+        cb.onchange = () => {
+          const key = cb.dataset.engineKey;
+          if (!key) return;
+          if (cb.checked) state.engineDisabled[key] = true;
+          else delete state.engineDisabled[key];
+          persistEngineDisabled();
+          logTelemetry(`${state.engines[key]?.label || key} ${cb.checked ? "disabled" : "enabled"} in diagnostics (persists across diagnostics toggle).`, cb.checked ? "error" : "success");
+          renderSettingsDiagnosticsSection();
+        };
+      });
+      const qaDisabled = Boolean(state.engineDisabled?.qa);
+      const analyzeBtn = $("diag-settings-analyze-optimize");
+      if (analyzeBtn) {
+        analyzeBtn.disabled = Boolean(qaDisabled || state.busy.qaSupport);
+        analyzeBtn.title = qaDisabled ? "Engine 6 is disabled in diagnostics." : "Run Engine 6 across every stored chat log and record.";
+      }
+      const supportSendBtn = $("qa-support-send-btn");
+      if (supportSendBtn) supportSendBtn.disabled = Boolean(qaDisabled || state.busy.qaSupport);
+      renderQaSupportMessages();
+      renderQaAnalysis();
 
       $("settings-prompt-library").innerHTML = Object.keys(DEFAULT_PROMPTS).map((slot) => `
         <details class="rounded-xl bg-surface border border-hairline overflow-hidden">
@@ -3843,6 +4163,7 @@ PATIENT_MESSAGE:
         const h = state.psychiatristHealth || emptyPsychiatristHealth();
         const counts = state.psychiatristRx.reduce((acc, r) => { acc[r.category] = (acc[r.category] || 0) + 1; return acc; }, {});
         const countText = Object.keys(counts).length ? Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(" · ") : "None";
+        const withRegimenCount = state.psychiatristRx.filter(hasFullRegimen).length;
         const stBadge = h.reviewStatus === "COMPLETE"
           ? "bg-sage-light text-sage border-sage-border"
           : h.reviewStatus ? "bg-amber-bg text-amber-ink border-amber-border" : "bg-stone text-muted border-hairline";
@@ -3855,6 +4176,7 @@ PATIENT_MESSAGE:
             ${[
               ["Last Run", h.lastRunAtMs ? formatDateTime(h.lastRunAtMs) : "Never"],
               ["Suggestions By Category", countText],
+              ["With Dose + Time", `${withRegimenCount} of ${state.psychiatristRx.length}`],
               ["Most Recent Suppression", h.suppressionReason || "None"]
             ].map(([k, v]) => `<div class="flex items-start justify-between gap-3"><span class="text-muted shrink-0">${escapeHtml(k)}</span><span class="text-ink/85 text-right break-all">${escapeHtml(v)}</span></div>`).join("")}
           </div>`;
@@ -4256,6 +4578,22 @@ PATIENT_MESSAGE:
       $("saving-step-sub").textContent = sub;
     }
 
+    function showSessionProcessingIndicator(label = "Saving session…") {
+      const el = $("session-processing-indicator");
+      if (!el) return;
+      if ($("session-processing-label")) $("session-processing-label").textContent = label;
+      el.classList.remove("hidden");
+    }
+
+    function updateSessionProcessingIndicator(pct, title) {
+      if ($("session-processing-pct")) $("session-processing-pct").textContent = pct != null ? `${pct}%` : "";
+      if (title && $("session-processing-label")) $("session-processing-label").textContent = title;
+    }
+
+    function hideSessionProcessingIndicator() {
+      $("session-processing-indicator")?.classList.add("hidden");
+    }
+
     async function completeSessionWithCheckin() {
       if (state.busy.saving) return;
       if (state.busy.resync) return showToast("A diagnostics resync is running—one moment.");
@@ -4269,10 +4607,25 @@ PATIENT_MESSAGE:
       const anx = getVal("anx1") + getVal("anx2"), dep = getVal("dep1") + getVal("dep2");
       const checkinPayload = { anxiety_score: anx, depression_score: dep, phq4_total: anx + dep, coping_score: parseInt($("coping-slider").value, 10) || 6 };
 
-      $("checkin-modal").classList.add("hidden");
-      $("saving-done-actions").classList.add("hidden");
-      $("saving-modal").classList.remove("hidden");
+      // Snapshot the session up front so the UI can exit immediately while processing runs in the background.
+      const savedTranscript = state.messages.map((m) => ({ role: m.role, content: m.content || (m.imageDataUrl ? "[Attached image]" : ""), timestamp: m.timestamp }));
+      const originalMessages = state.messages.map((m) => ({ ...m }));
+      const appt = getActiveAppointment();
+      const apptId = appt?.id || null;
 
+      $("checkin-modal").classList.add("hidden");
+      $("saving-modal").classList.add("hidden");
+      // Exit the session room right away — no full-screen progress bar. A small top spinner shows progress.
+      if (appt) { appt.status = "completed"; appt.endedAtMs = Date.now(); }
+      state.activeAppointmentId = null;
+      state.messages = [];
+      clearInterval(state.timerInterval);
+      renderSessionView();
+      renderScheduleView();
+      showSessionProcessingIndicator("Saving session…");
+      updateSessionProcessingIndicator(10, "Saving session…");
+
+      let sessionSaved = false;
       try {
         // One canonical session id, reused for the session record, care plan, clinical memory and QA audit.
         const sessionTimestampMs = Date.now();
@@ -4280,43 +4633,54 @@ PATIENT_MESSAGE:
         const sessionDateLabel = new Date(sessionTimestampMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
         const sessionMeta = { id: sessionId, timestampMs: sessionTimestampMs, dateLabel: sessionDateLabel, checkin: checkinPayload };
 
-        setSaveProgress(18, "Reviewing today's session…", "Preparing your structured clinical SOAP note…");
-        const interpretation = await runSessionInterpreter(checkinPayload);
-        setSaveProgress(48, "Updating your care plan…", "Integrating today's session with your long-term progress…");
+        updateSessionProcessingIndicator(18, "Reviewing today's session…");
+        const interpretation = await runSessionInterpreter(checkinPayload, savedTranscript);
+        updateSessionProcessingIndicator(48, "Updating your care plan…");
         const updatedPlan = await runCarePlanSupervisor(interpretation, checkinPayload, null, sessionMeta);
 
-        const savedTranscript = state.messages.map((m) => ({ role: m.role, content: m.content || (m.imageDataUrl ? "[Attached image]" : ""), timestamp: m.timestamp }));
         await saveSessionRecord({ id: sessionId, timestampMs: sessionTimestampMs, dateLabel: sessionDateLabel, transcript: savedTranscript, checkin: checkinPayload, interpretation });
-
-        const appt = getActiveAppointment();
-        if (appt) { appt.status = "completed"; appt.endedAtMs = Date.now(); await saveProfileDoc("schedule", state.schedule, "schedule"); }
-        state.activeAppointmentId = null;
-        state.messages = [];
+        sessionSaved = true;
         clearLiveDraft();
-        clearInterval(state.timerInterval);
 
-        setSaveProgress(72, "Updating appointment schedule…", "Confirming your recommended session cadence…");
+        if (appt) { await saveProfileDoc("schedule", state.schedule, "schedule"); }
+
+        updateSessionProcessingIndicator(72, "Updating appointment schedule…");
         await Promise.all(POST_SESSION_ENGINES.map((e) => e.run({
           carePlan: updatedPlan,
           sessionId,
           timestampMs: sessionTimestampMs,
           dateLabel: sessionDateLabel
         })));
-        setSaveProgress(88, "Finalizing clinical record…", "Completing post-session quality review…");
+        updateSessionProcessingIndicator(88, "Finalizing clinical record…");
         await runQualityAssuranceAudit({ transcriptMessages: savedTranscript, interpretation, carePlan: updatedPlan, sessionId });
 
-        setSaveProgress(100, "Session Saved", "Your clinical notes, check-in scores, and care plan are up to date.");
+        updateSessionProcessingIndicator(100, "Session saved");
         state.lastSaveSucceeded = true;
-        $("saving-close-btn").textContent = "View Updated Care Plan";
-        $("saving-done-actions").classList.remove("hidden");
         renderCarePlan(); renderHistory(); renderMyChart(); renderScheduleView(); renderSessionView();
+        showToast("Session saved — your care plan and notes are up to date.", 5000);
       } catch (err) {
         logTelemetry(`End session error: ${err.message}`, "error");
         state.lastSaveSucceeded = false;
-        $("saving-close-btn").textContent = "Return to Session";
-        setSaveProgress(100, "Could Not Finish Saving", `Your conversation is still safe—please return to the session and try again (${err.message}).`);
-        $("saving-done-actions").classList.remove("hidden");
-      } finally { state.busy.saving = false; $("checkin-submit-btn").disabled = false; }
+        if (!sessionSaved && appt && apptId && state.user) {
+          // Nothing was persisted yet — restore the room so the conversation is not lost.
+          appt.status = "in_progress";
+          appt.endedAtMs = 0;
+          state.activeAppointmentId = apptId;
+          state.messages = originalMessages;
+          saveLiveDraft();
+          renderSessionView();
+          renderChatMessages();
+          startSessionTimer();
+          showToast(`Could not finish saving — returned to your session (${err.message}).`, 5000);
+        } else {
+          showToast(`Session saved, but post-session processing hit an error (${err.message}).`, 5000);
+          renderCarePlan(); renderHistory(); renderMyChart(); renderScheduleView(); renderSessionView();
+        }
+      } finally {
+        hideSessionProcessingIndicator();
+        state.busy.saving = false;
+        $("checkin-submit-btn").disabled = false;
+      }
     }
 
     async function reanalyzePastSession(sessionId, btnEl) {
@@ -4978,6 +5342,9 @@ SUMMARY:
     $("diag-settings-open-triage").onclick = openTriageModal;
     $("diag-settings-open-checkin").onclick = openCheckinModal;
     $("diag-settings-resync-engines").onclick = runPostSessionEngineResync;
+    $("qa-support-form").onsubmit = handleQaSupportSubmit;
+    bindChatTextarea($("qa-support-input"), $("qa-support-form"));
+    $("diag-settings-analyze-optimize").onclick = runQaAnalyzeAndOptimize;
     $("reload-firebase-btn").onclick = loadEngineConfigsFromFirebase;
     $("diag-settings-clear-log").onclick = () => { $("telemetry-log").innerHTML = ""; };
 
