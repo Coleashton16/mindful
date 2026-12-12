@@ -308,6 +308,32 @@
       .processing-spin { animation: none; }
     }
 
+    /* Boxed Breathing Coach — calm, full-screen (nav stays above at z-30) */
+    .breathing-circle {
+      transition: none;
+      will-change: transform;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 24px 60px -28px rgba(61, 102, 82, 0.35), 0 8px 24px -12px rgba(61, 102, 82, 0.18);
+    }
+    .breathing-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(61, 102, 82, 0.10);
+      animation: breathing-ring-pulse 14s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .breathing-ring:nth-child(2) { inset: 22px; animation-delay: 2s; opacity: 0.6; }
+    @keyframes breathing-ring-pulse {
+      0%, 100% { transform: scale(0.98); opacity: 0.35; }
+      50% { transform: scale(1.02); opacity: 0.65; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .breathing-circle { transition: none; }
+      .breathing-ring { animation: none; }
+    }
+
     /* Elevation & Surface Cards */
     .m-card {
       background: #FFFFFF;
@@ -919,6 +945,22 @@
                   <p id="dash-formulation-preview" class="text-sm text-ink/85 leading-relaxed">
                     Your personalized CBT formulation and active treatment goals will appear here after your first session.
                   </p>
+                </div>
+
+                <!-- Boxed Breathing Coach entry (homepage) -->
+                <div class="m-card-sage p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-11 h-11 rounded-full bg-sage text-white flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8h9.5a2.5 2.5 0 10-2.4-3.2M3 12h13.5a2.5 2.5 0 11-2.4 3.2M3 16h7" />
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-ink">Boxed Breathing Coach</div>
+                      <p class="text-xs text-muted mt-0.5 leading-relaxed">A calm 4-4-4-4 guided exercise to steady your breathing and settle your nervous system.</p>
+                    </div>
+                  </div>
+                  <button id="open-breathing-btn" type="button" class="m-btn-primary shrink-0">Start Breathing</button>
                 </div>
 
                 <!-- Quick Access Grid -->
@@ -1587,6 +1629,55 @@
           <button id="rx-modal-submit" type="submit" form="rx-modal-form" class="m-btn-primary !min-h-[38px] text-xs">Save Entry to Chart</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Boxed Breathing Coach (full-screen calm overlay — nav buttons stay visible above it at z-30) -->
+  <div id="breathing-coach-overlay" class="hidden fixed inset-0 z-20 lg:left-64 bg-gradient-to-b from-[#F2F7F3] via-[#F8FBF9] to-[#FDFEFD] flex flex-col items-center justify-center px-6 pt-20 pb-28 lg:py-10 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Boxed breathing coach">
+    <button id="breathing-close-btn" type="button" class="absolute top-4 right-4 lg:top-6 lg:right-6 m-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 text-xs" aria-label="Close breathing coach">✕ Close</button>
+    <div class="absolute top-4 left-4 lg:top-6 lg:left-6">
+      <button id="breathing-sound-btn" type="button" class="m-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 text-xs" aria-label="Rain sounds on — choose a sound" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-controls="breathing-sound-menu">🔊 Rain ▾</button>
+      <div id="breathing-sound-menu" class="hidden absolute left-0 top-full mt-2 w-44 m-card p-1.5 space-y-1 shadow-xl z-20" role="menu" aria-label="Choose a sound">
+        <button type="button" data-breathing-sound="rain" class="breathing-sound-option w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left hover:bg-stone/70" role="menuitemradio" aria-checked="true"><span>🌧 Rain</span><span class="breathing-sound-check font-semibold text-sage">✓</span></button>
+        <button type="button" data-breathing-sound="rainforest" class="breathing-sound-option w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left hover:bg-stone/70" role="menuitemradio" aria-checked="false"><span>🌿 Rainforest</span><span class="breathing-sound-check font-semibold text-sage hidden">✓</span></button>
+        <button type="button" data-breathing-sound="river" class="breathing-sound-option w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left hover:bg-stone/70" role="menuitemradio" aria-checked="false"><span>💧 Trickle</span><span class="breathing-sound-check font-semibold text-sage hidden">✓</span></button>
+        <div class="border-t border-hairline my-1"></div>
+        <button type="button" data-breathing-sound="off" class="breathing-sound-option w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left hover:bg-stone/70" role="menuitemradio" aria-checked="false"><span>🔇 Off</span><span class="breathing-sound-check font-semibold text-sage hidden">✓</span></button>
+      </div>
+    </div>
+    <div class="w-full max-w-md mx-auto flex flex-col items-center text-center space-y-8 my-auto">
+      <div class="space-y-2">
+        <div class="text-[11px] font-medium uppercase tracking-[0.2em] text-sage/60">Between-Session Practice</div>
+        <h2 class="font-serif text-3xl font-light text-ink/80 tracking-tight">Boxed Breathing</h2>
+        <p class="text-xs sm:text-sm text-muted/80 leading-relaxed">Follow the circle — breathe in, hold, breathe out, hold. Each step lasts 4 seconds.</p>
+      </div>
+      <div class="relative w-64 h-64 flex items-center justify-center shrink-0">
+        <span class="breathing-ring" aria-hidden="true"></span>
+        <span class="breathing-ring" aria-hidden="true"></span>
+        <button id="breathing-circle" type="button" aria-label="Start breathing" title="Tap to start / pause" class="breathing-circle relative z-10 w-44 h-44 rounded-full bg-gradient-to-br from-[#5A8A72] to-[#7BAE94] text-white flex flex-col items-center justify-center focus:outline-none focus:ring-4 focus:ring-sage/20">
+          <span id="breathing-phase-label" class="text-sm font-semibold tracking-wide">Ready</span>
+          <span id="breathing-countdown" class="font-serif text-4xl leading-none mt-1">4</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-center gap-2" aria-hidden="true">
+        <span class="breathing-phase-dot w-2 h-2 rounded-full bg-sage transition-all duration-300" style="opacity:0.35"></span>
+        <span class="breathing-phase-dot w-2 h-2 rounded-full bg-sage transition-all duration-300" style="opacity:0.35"></span>
+        <span class="breathing-phase-dot w-2 h-2 rounded-full bg-sage transition-all duration-300" style="opacity:0.35"></span>
+        <span class="breathing-phase-dot w-2 h-2 rounded-full bg-sage transition-all duration-300" style="opacity:0.35"></span>
+      </div>
+      <p id="breathing-instruction" class="text-sm text-ink/85 leading-relaxed min-h-[1.5rem]">Tap the circle to begin — there's no rush.</p>
+      <div class="flex items-center justify-center gap-2 w-full max-w-sm">
+        <button id="breathing-toggle-btn" type="button" class="m-btn-primary flex-1">Begin</button>
+        <button id="breathing-reset-btn" type="button" class="m-btn-secondary">Reset</button>
+        <button id="breathing-sos-btn" type="button" aria-label="I need support now — talk to a clinician" title="I need support now — talk to a clinician" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#B84A44]/90 hover:bg-[#A63E39] text-white text-xs font-medium transition-colors shrink-0">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+          </svg>
+          Support
+        </button>
+      </div>
+      <div id="breathing-cycle-count" class="text-[11px] text-muted/70">0 cycles completed</div>
+      <p class="text-[10px] text-muted/70 leading-relaxed">If you ever feel unsafe, call or text <strong class="text-ink/70">988</strong> (US &amp; Canada) anytime.</p>
     </div>
   </div>
 
@@ -3550,6 +3641,310 @@ PATIENT_MESSAGE:
     const renderIntakeMessages = () => renderMessageBubbles($("intake-messages"), state.intakeMessages, false, state.busy.intake ? "Intake clinician is typing" : "");
     const renderTriageMessages = () => renderMessageBubbles($("triage-messages"), state.triageMessages, true, state.busy.triage ? "Triage clinician is typing" : "");
 
+    // Boxed Breathing Coach — 4-4-4-4 paced breathing (overlay only; SOS lives inside it)
+    // Timestamp-driven (performance.now + rAF): countdown and circle are derived from real
+    // elapsed time, so they stay accurate and never drift/fast-count like a decrement timer.
+    const BREATHING_PHASE_MS = 4000;
+    // Gentle rain / rainforest ambience (Web Audio, no external file) — only while the coach is open.
+    const rainState = { ctx: null, gain: null, source: null, lfo: null, lfoGain: null, muted: false, active: false, mode: "rain", chirpTimer: null };
+    const rainModeLabel = () => rainState.mode === "rainforest" ? "Rainforest" : rainState.mode === "river" ? "Trickle" : "Rain";
+    const rainModeGain = () => rainState.mode === "rainforest" ? 0.16 : rainState.mode === "river" ? 0.09 : 0.14;
+    function updateRainButtons() {
+      const label = rainModeLabel();
+      const soundBtn = $("breathing-sound-btn");
+      if (soundBtn) {
+        soundBtn.setAttribute("aria-pressed", String(rainState.muted));
+        soundBtn.setAttribute("aria-label", rainState.muted ? `${label} sounds off — choose a sound` : `${label} sounds on — choose a sound`);
+        soundBtn.textContent = rainState.muted ? "🔇 Off ▾" : `🔊 ${label} ▾`;
+        soundBtn.classList.toggle("opacity-60", rainState.muted);
+      }
+      document.querySelectorAll(".breathing-sound-option").forEach((opt) => {
+        const mode = opt.dataset.breathingSound;
+        const selected = mode === "off" ? rainState.muted : !rainState.muted && rainState.mode === mode;
+        opt.setAttribute("aria-checked", String(selected));
+        opt.classList.toggle("bg-sage-light", selected);
+        opt.classList.toggle("font-medium", selected);
+        const check = opt.querySelector(".breathing-sound-check");
+        if (check) check.classList.toggle("hidden", !selected);
+      });
+    }
+    function setBreathingSoundMenuOpen(open) {
+      const menu = $("breathing-sound-menu");
+      const btn = $("breathing-sound-btn");
+      if (!menu) return;
+      const shouldOpen = typeof open === "boolean" ? open : menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !shouldOpen);
+      if (btn) btn.setAttribute("aria-expanded", String(shouldOpen));
+    }
+    function selectBreathingSound(mode) {
+      if (mode === "off") {
+        setRainMuted(true);
+      } else {
+        setRainSoundMode(mode);
+        setRainMuted(false);
+      }
+      updateRainButtons();
+      setBreathingSoundMenuOpen(false);
+    }
+    function playTrickleDroplet() {
+      if (!rainState.ctx || !rainState.gain || rainState.mode !== "river" || !rainState.active) return;
+      if (rainState.muted) { rainState.chirpTimer = setTimeout(playTrickleDroplet, 600 + Math.random() * 1200); return; }
+      try {
+        const ctx = rainState.ctx;
+        const now = ctx.currentTime + 0.03;
+        const droplets = Math.random() < 0.28 ? 2 : 1;
+        for (let i = 0; i < droplets; i++) {
+          const start = now + i * (0.09 + Math.random() * 0.08);
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const isBubble = Math.random() < 0.22;
+          const base = isBubble ? 380 + Math.random() * 320 : 900 + Math.random() * 1100;
+          osc.type = isBubble ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(base, start);
+          osc.frequency.exponentialRampToValueAtTime(isBubble ? base * 1.9 : base * 0.55, start + (isBubble ? 0.07 : 0.045));
+          g.gain.setValueAtTime(0, start);
+          g.gain.linearRampToValueAtTime(0.45 + Math.random() * 0.45, start + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.001, start + (isBubble ? 0.09 : 0.07));
+          osc.connect(g);
+          g.connect(rainState.gain);
+          osc.start(start);
+          osc.stop(start + 0.12);
+        }
+      } catch (_) {}
+      rainState.chirpTimer = setTimeout(playTrickleDroplet, 500 + Math.random() * 1700);
+    }
+    function playRainforestChirp() {
+      if (!rainState.ctx || !rainState.gain || rainState.mode !== "rainforest" || !rainState.active) return;
+      if (rainState.muted) { rainState.chirpTimer = setTimeout(playRainforestChirp, 2800 + Math.random() * 4200); return; }
+      try {
+        const ctx = rainState.ctx;
+        const now = ctx.currentTime + 0.05;
+        const chirps = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < chirps; i++) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const start = now + i * 0.22;
+          const base = 2200 + Math.random() * 1200;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(base, start);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.35, start + 0.07);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.9, start + 0.14);
+          g.gain.setValueAtTime(0, start);
+          g.gain.linearRampToValueAtTime(0.4, start + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+          osc.connect(g);
+          g.connect(rainState.gain);
+          osc.start(start);
+          osc.stop(start + 0.2);
+        }
+      } catch (_) {}
+      rainState.chirpTimer = setTimeout(playRainforestChirp, 2800 + Math.random() * 4200);
+    }
+    function startRainSound() {
+      if (rainState.active) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!rainState.ctx) rainState.ctx = new AC();
+        if (rainState.ctx.state === "suspended") rainState.ctx.resume();
+        const ctx = rainState.ctx;
+        const isRainforest = rainState.mode === "rainforest";
+        const isRiver = rainState.mode === "river";
+        const bufferSize = ctx.sampleRate * 2;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + (isRiver ? 0.09 : isRainforest ? 0.045 : 0.02) * white) / (isRiver ? 1.09 : isRainforest ? 1.045 : 1.02);
+          data[i] = (last * (isRiver ? 1.6 : isRainforest ? 4.2 : 3.5) + white * (isRiver ? 0.1 : isRainforest ? 0.18 : 0.25)) * (isRiver ? 0.38 : 0.6);
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const highpass = ctx.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = isRiver ? 650 : isRainforest ? 180 : 350;
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = isRiver ? 2600 : isRainforest ? 900 : 1400;
+        lowpass.Q.value = 0.4;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = isRiver ? 0.06 : isRainforest ? 0.16 : 0.08;
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.value = rainState.muted ? 0 : (isRiver ? 0.012 : isRainforest ? 0.03 : 0.02);
+        lfo.connect(lfoGain);
+        lfoGain.connect(gain.gain);
+        source.connect(highpass);
+        highpass.connect(lowpass);
+        lowpass.connect(gain);
+        gain.connect(ctx.destination);
+        source.start();
+        lfo.start();
+        gain.gain.setTargetAtTime(rainState.muted ? 0 : rainModeGain(), ctx.currentTime, 1.2);
+        rainState.source = source;
+        rainState.gain = gain;
+        rainState.lfo = lfo;
+        rainState.lfoGain = lfoGain;
+        rainState.active = true;
+        if (isRainforest) rainState.chirpTimer = setTimeout(playRainforestChirp, 1800 + Math.random() * 2500);
+        else if (isRiver) rainState.chirpTimer = setTimeout(playTrickleDroplet, 350 + Math.random() * 900);
+      } catch (_) {}
+    }
+    function stopRainSound() {
+      clearTimeout(rainState.chirpTimer);
+      rainState.chirpTimer = null;
+      if (!rainState.active || !rainState.ctx || !rainState.gain) { rainState.active = false; rainState.lfoGain = null; return; }
+      try {
+        const ctx = rainState.ctx, gain = rainState.gain, source = rainState.source, lfo = rainState.lfo, lfoGain = rainState.lfoGain;
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+        if (lfoGain) lfoGain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+        setTimeout(() => { try { source && source.stop(); } catch (_) {} try { lfo && lfo.stop(); } catch (_) {} try { source && source.disconnect(); } catch (_) {} try { lfoGain && lfoGain.disconnect(); } catch (_) {} try { gain.disconnect(); } catch (_) {} }, 1200);
+      } catch (_) {}
+      rainState.active = false;
+      rainState.source = null;
+      rainState.gain = null;
+      rainState.lfo = null;
+      rainState.lfoGain = null;
+    }
+    function setRainMuted(muted) {
+      rainState.muted = Boolean(muted);
+      updateRainButtons();
+      if (rainState.active && rainState.gain && rainState.ctx) {
+        rainState.gain.gain.setTargetAtTime(rainState.muted ? 0 : rainModeGain(), rainState.ctx.currentTime, 0.15);
+        if (rainState.lfoGain) rainState.lfoGain.gain.setTargetAtTime(rainState.muted ? 0 : (rainState.mode === "river" ? 0.012 : rainState.mode === "rainforest" ? 0.03 : 0.02), rainState.ctx.currentTime, 0.15);
+      }
+    }
+    function setRainSoundMode(mode) {
+      const next = mode === "rainforest" ? "rainforest" : mode === "river" ? "river" : "rain";
+      if (rainState.mode === next) { updateRainButtons(); return; }
+      rainState.mode = next;
+      updateRainButtons();
+      if (rainState.active) { stopRainSound(); setTimeout(startRainSound, 350); }
+    }
+    const breathingState = { running: false, hasStarted: false, phaseIndex: 0, secondsLeft: 4, cycles: 0, rafId: null, phaseStartedAtMs: 0, remainingMs: BREATHING_PHASE_MS, lastRenderedPhase: -1, lastRenderedSecond: -1 };
+    const BREATHING_PHASES = [
+      { label: "Breathe in", instruction: "Inhale slowly through your nose…", from: 0.84, to: 1.22 },
+      { label: "Hold", instruction: "Hold gently — let your shoulders soften…", from: 1.22, to: 1.22 },
+      { label: "Breathe out", instruction: "Exhale slowly through your mouth…", from: 1.22, to: 0.84 },
+      { label: "Hold", instruction: "Rest empty — let your body settle…", from: 0.84, to: 0.84 }
+    ];
+    const breathingEaseInOut = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
+    function renderBreathingPhase(nowMs) {
+      const circle = $("breathing-circle");
+      if (!breathingState.hasStarted) {
+        if (circle) circle.style.transform = "scale(1)";
+        if ($("breathing-phase-label")) $("breathing-phase-label").textContent = "Ready";
+        if ($("breathing-countdown")) $("breathing-countdown").textContent = String(breathingState.secondsLeft);
+        if ($("breathing-instruction")) $("breathing-instruction").textContent = "Tap the circle to begin — there's no rush.";
+        if ($("breathing-cycle-count")) $("breathing-cycle-count").textContent = "0 cycles completed";
+        document.querySelectorAll(".breathing-phase-dot").forEach((dot) => { dot.style.opacity = "0.35"; dot.style.transform = "scale(1)"; });
+        return;
+      }
+      const phase = BREATHING_PHASES[breathingState.phaseIndex];
+      const elapsedMs = breathingState.running ? Math.min(BREATHING_PHASE_MS, Math.max(0, nowMs - breathingState.phaseStartedAtMs)) : BREATHING_PHASE_MS - breathingState.remainingMs;
+      const progress = breathingEaseInOut(elapsedMs / BREATHING_PHASE_MS);
+      const scale = phase.from + (phase.to - phase.from) * progress;
+      if (circle) circle.style.transform = `scale(${scale.toFixed(4)})`;
+      if (breathingState.lastRenderedPhase !== breathingState.phaseIndex) {
+        breathingState.lastRenderedPhase = breathingState.phaseIndex;
+        if ($("breathing-phase-label")) $("breathing-phase-label").textContent = phase.label;
+        if ($("breathing-instruction")) $("breathing-instruction").textContent = phase.instruction;
+        document.querySelectorAll(".breathing-phase-dot").forEach((dot, i) => {
+          dot.style.opacity = i === breathingState.phaseIndex ? "1" : "0.35";
+          dot.style.transform = i === breathingState.phaseIndex ? "scale(1.25)" : "scale(1)";
+        });
+      }
+      if (breathingState.lastRenderedSecond !== breathingState.secondsLeft) {
+        breathingState.lastRenderedSecond = breathingState.secondsLeft;
+        if ($("breathing-countdown")) $("breathing-countdown").textContent = String(breathingState.secondsLeft);
+      }
+      if ($("breathing-cycle-count")) $("breathing-cycle-count").textContent = `${breathingState.cycles} ${breathingState.cycles === 1 ? "cycle" : "cycles"} completed`;
+    }
+    function breathingLoop(nowMs) {
+      if (!breathingState.running) return;
+      let elapsedMs = nowMs - breathingState.phaseStartedAtMs;
+      while (elapsedMs >= BREATHING_PHASE_MS) {
+        breathingState.phaseStartedAtMs += BREATHING_PHASE_MS;
+        elapsedMs -= BREATHING_PHASE_MS;
+        breathingState.phaseIndex = (breathingState.phaseIndex + 1) % BREATHING_PHASES.length;
+        if (breathingState.phaseIndex === 0) breathingState.cycles += 1;
+        breathingState.lastRenderedPhase = -1;
+      }
+      const remainingMs = BREATHING_PHASE_MS - elapsedMs;
+      breathingState.remainingMs = remainingMs;
+      breathingState.secondsLeft = Math.min(4, Math.max(1, Math.ceil(remainingMs / 1000)));
+      renderBreathingPhase(nowMs);
+      breathingState.rafId = requestAnimationFrame(breathingLoop);
+    }
+    function startBreathing() {
+      if (breathingState.running) return;
+      breathingState.running = true;
+      breathingState.hasStarted = true;
+      const nowMs = performance.now();
+      breathingState.phaseStartedAtMs = nowMs - (BREATHING_PHASE_MS - breathingState.remainingMs);
+      breathingState.lastRenderedPhase = -1;
+      breathingState.lastRenderedSecond = -1;
+      if ($("breathing-toggle-btn")) $("breathing-toggle-btn").textContent = "Pause";
+      if ($("breathing-circle")) $("breathing-circle").setAttribute("aria-label", "Pause breathing");
+      renderBreathingPhase(nowMs);
+      breathingState.rafId = requestAnimationFrame(breathingLoop);
+    }
+    function pauseBreathing() {
+      if (breathingState.running) {
+        breathingState.remainingMs = Math.min(BREATHING_PHASE_MS, Math.max(0, BREATHING_PHASE_MS - (performance.now() - breathingState.phaseStartedAtMs)));
+        breathingState.secondsLeft = Math.min(4, Math.max(1, Math.ceil(breathingState.remainingMs / 1000)));
+      }
+      breathingState.running = false;
+      if (breathingState.rafId != null) cancelAnimationFrame(breathingState.rafId);
+      breathingState.rafId = null;
+      if ($("breathing-toggle-btn")) $("breathing-toggle-btn").textContent = breathingState.hasStarted ? "Resume" : "Begin";
+      if ($("breathing-circle")) $("breathing-circle").setAttribute("aria-label", breathingState.hasStarted ? "Resume breathing" : "Start breathing");
+      renderBreathingPhase(performance.now());
+    }
+    function resetBreathing() {
+      breathingState.running = false;
+      if (breathingState.rafId != null) cancelAnimationFrame(breathingState.rafId);
+      breathingState.rafId = null;
+      breathingState.hasStarted = false;
+      breathingState.phaseIndex = 0;
+      breathingState.secondsLeft = 4;
+      breathingState.remainingMs = BREATHING_PHASE_MS;
+      breathingState.cycles = 0;
+      breathingState.lastRenderedPhase = -1;
+      breathingState.lastRenderedSecond = -1;
+      if ($("breathing-toggle-btn")) $("breathing-toggle-btn").textContent = "Begin";
+      if ($("breathing-circle")) $("breathing-circle").setAttribute("aria-label", "Start breathing");
+      renderBreathingPhase(performance.now());
+    }
+    function openBreathingCoach() {
+      const overlay = $("breathing-coach-overlay");
+      if (!overlay) return;
+      overlay.classList.remove("hidden");
+      resetBreathing();
+      setBreathingSoundMenuOpen(false);
+      setRainMuted(rainState.muted);
+      startRainSound();
+    }
+    function closeBreathingCoach() {
+      pauseBreathing();
+      stopRainSound();
+      setBreathingSoundMenuOpen(false);
+      $("breathing-coach-overlay")?.classList.add("hidden");
+    }
+    if ($("open-breathing-btn")) $("open-breathing-btn").onclick = openBreathingCoach;
+    if ($("breathing-close-btn")) $("breathing-close-btn").onclick = closeBreathingCoach;
+    if ($("breathing-sound-btn")) $("breathing-sound-btn").onclick = (e) => { e.stopPropagation(); setBreathingSoundMenuOpen(); };
+    document.querySelectorAll(".breathing-sound-option").forEach((opt) => { opt.onclick = (e) => { e.stopPropagation(); selectBreathingSound(opt.dataset.breathingSound); }; });
+    document.addEventListener("click", (e) => { const menu = $("breathing-sound-menu"); if (menu && !menu.classList.contains("hidden") && !e.target.closest("#breathing-sound-menu") && !e.target.closest("#breathing-sound-btn")) setBreathingSoundMenuOpen(false); });
+    if ($("breathing-circle")) $("breathing-circle").onclick = () => breathingState.running ? pauseBreathing() : startBreathing();
+    if ($("breathing-toggle-btn")) $("breathing-toggle-btn").onclick = () => breathingState.running ? pauseBreathing() : startBreathing();
+    if ($("breathing-reset-btn")) $("breathing-reset-btn").onclick = resetBreathing;
+    if ($("breathing-sos-btn")) $("breathing-sos-btn").onclick = () => { pauseBreathing(); stopRainSound(); openTriageModal(); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const menu = $("breathing-sound-menu"); if (menu && !menu.classList.contains("hidden")) { setBreathingSoundMenuOpen(false); return; } if (!$("breathing-coach-overlay")?.classList.contains("hidden")) closeBreathingCoach(); } });
+
     const syncMindfulViewportHeight = () => {
       const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
       if (h) document.documentElement.style.setProperty("--mindful-vh", `${h}px`);
@@ -3588,6 +3983,7 @@ PATIENT_MESSAGE:
     }
 
     function switchTab(tab) {
+      closeBreathingCoach();
       state.activeTab = tab;
       ["session", "schedule", "careplan", "history", "myrx", "settings"].forEach((k) => $(`view-${k}`).classList.toggle("hidden", k !== tab));
       setChatSessionLocked(tab === "session" && Boolean(getActiveAppointment()));
